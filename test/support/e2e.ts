@@ -47,6 +47,11 @@ export class Api {
     return access_token;
   }
 
+  /** Drops the cached tokens, e.g. after moving a fake clock. */
+  forget(): void {
+    this.tokens.clear();
+  }
+
   /** Logs the users in once so that by() can be used synchronously. */
   async prepare(...users: SeededUser[]): Promise<void> {
     for (const user of users) {
