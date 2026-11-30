@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { MailerService } from '@nestjs-modules/mailer';
 import { Test, TestingModule } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module';
@@ -13,6 +14,10 @@ export interface SentMail {
   subject: string;
   template: string;
   context: Record<string, unknown>;
+  /** HTML rendered by the real Handlebars templates (JSON transport). */
+  html?: string;
+  /** Set when rendering failed; MailService itself swallows the error. */
+  error?: string;
 }
 
 export interface TestContext {
@@ -53,10 +58,36 @@ async function compileModule(
 function captureMails(moduleRef: TestingModule): SentMail[] {
   const mails: SentMail[] = [];
   const mailService = moduleRef.get(MailService);
-  const original = mailService.send.bind(mailService) as MailService['send'];
+  const mailer = moduleRef.get(MailerService);
+  const sendMail = mailer.sendMail.bind(mailer) as MailerService['sendMail'];
+  const send = mailService.send.bind(mailService) as MailService['send'];
+
+  const pendingFor = (options: { to?: unknown; template?: string }) =>
+    mails.find(
+      (mail) =>
+        mail.to === options.to &&
+        mail.template === options.template &&
+        mail.html === undefined &&
+        mail.error === undefined,
+    );
+
+  mailer.sendMail = async (options) => {
+    const mail = pendingFor(options);
+    try {
+      const info = await sendMail(options);
+      if (mail) {
+        const message = (info as { message?: string }).message ?? '{}';
+        mail.html = (JSON.parse(message) as { html?: string }).html;
+      }
+      return info;
+    } catch (error) {
+      if (mail) mail.error = (error as Error).message;
+      throw error;
+    }
+  };
   mailService.send = async (to, subject, template, context) => {
     mails.push({ to, subject, template, context });
-    await original(to, subject, template, context);
+    await send(to, subject, template, context);
   };
   return mails;
 }
