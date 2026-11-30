@@ -172,6 +172,15 @@ describe('Attendance (e2e)', () => {
         .expect(403);
     });
 
+    // TODO: known gap. canViewEmployeeAttendance lets anyone read their own
+    // records, but both read routes are limited to managers and HR, so an
+    // employee has no way to see their own attendance history.
+    it.failing('lets an employee read their own attendance', async () => {
+      await api
+        .by(org.employee, 'get', `/attendance/employee/${org.employee.user_id}`)
+        .expect(200);
+    });
+
     it('validates the page size', async () => {
       await api.by(org.hr, 'get', '/attendance?limit=101').expect(400);
       await api.by(org.hr, 'get', '/attendance?limit=100').expect(200);
