@@ -75,7 +75,12 @@ export interface RepoStub {
 
 export function repoStub(): RepoStub {
   return {
-    create: stubFn((value) => value),
+    // Like TypeORM, create() builds a new object rather than reusing the input.
+    create: stubFn((value) =>
+      Array.isArray(value)
+        ? value.map((item: object) => ({ ...item }))
+        : { ...(value as object) },
+    ),
     save: stubFn((value) => Promise.resolve(value)),
     insert: stubFn(() => Promise.resolve({})),
     find: stubFn(() => Promise.resolve([])),
