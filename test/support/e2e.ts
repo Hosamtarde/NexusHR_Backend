@@ -47,12 +47,26 @@ export class Api {
     return access_token;
   }
 
-  forget(): void {
-    this.tokens.clear();
+  /** Logs the users in once so that by() can be used synchronously. */
+  async prepare(...users: SeededUser[]): Promise<void> {
+    for (const user of users) {
+      await this.token(user);
+    }
   }
 
-  async as(user: SeededUser, method: Method, path: string): Promise<Test> {
-    return this.call(method, path, await this.token(user));
+  /** A request as a prepared user; chain .send() and .expect() on it. */
+  by(user: SeededUser, method: Method, path: string): Test {
+    const token = this.tokens.get(user.user_id);
+    if (!token) {
+      throw new Error(`call api.prepare() for ${user.email} first`);
+    }
+    return this.call(method, path, token);
+  }
+
+  /** Sends a body-less request as the user and returns the response. */
+  async as(user: SeededUser, method: Method, path: string): Promise<Response> {
+    const token = await this.token(user);
+    return this.call(method, path, token);
   }
 }
 
