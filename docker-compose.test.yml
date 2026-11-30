@@ -1,0 +1,29 @@
+# Throwaway MySQL used only by the automated tests (unit tests do not need it).
+# It never touches the development database: different container, different
+# port (3307) and a database whose name ends with _test. Data lives in tmpfs,
+# so stopping the container wipes it.
+#
+#   docker compose -f docker-compose.test.yml up -d
+#   docker compose -f docker-compose.test.yml down
+services:
+  mysql-test:
+    image: mysql:8.0
+    container_name: hrms_mysql_test
+    environment:
+      MYSQL_ROOT_PASSWORD: test_root_pass
+      MYSQL_DATABASE: hrms_test
+      MYSQL_USER: hrms_test_user
+      MYSQL_PASSWORD: hrms_test_pass
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --max-connections=500
+    ports:
+      - '3307:3306'
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-ptest_root_pass']
+      interval: 3s
+      timeout: 3s
+      retries: 40
