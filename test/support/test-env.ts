@@ -27,6 +27,18 @@ export function assertTestDatabase(name: string | undefined): void {
   }
 }
 
+/** Connection options in the shape mysql2 expects. */
+export function mysqlConfig() {
+  const settings = dbSettings();
+  return {
+    host: settings.host,
+    port: settings.port,
+    user: settings.username,
+    password: settings.password,
+    database: settings.database,
+  };
+}
+
 export function dbSettings() {
   return {
     host: process.env.DB_HOST ?? '127.0.0.1',
