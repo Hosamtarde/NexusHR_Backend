@@ -10,7 +10,13 @@
  * Results: load/results/raw/ (full, gitignored) and load/results/summary.*
  */
 import { ChildProcess, spawn } from 'child_process';
-import { createWriteStream, existsSync, mkdirSync, writeFileSync } from 'fs';
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'fs';
 import { cpus, platform, release, totalmem } from 'os';
 import { join } from 'path';
 import { randomUUID } from 'crypto';
@@ -366,10 +372,22 @@ async function main(): Promise<void> {
     await conn.end();
     const specs = machine((versionRows as { v: string }[])[0].v);
 
-    const scenarios = buildScenarios(resetPoolAttendance).filter(
+    const allScenarios = buildScenarios(resetPoolAttendance);
+    const scenarios = allScenarios.filter(
       (s) => !options.scenarios || options.scenarios.includes(s.name),
     );
-    const results: LevelResult[] = [];
+    // --merge: keep the rows of the previous summary that this run does not
+    // measure again (re-running one scenario keeps the others)
+    const previous = join(RESULTS, 'summary.json');
+    const kept: LevelResult[] =
+      options.merge && existsSync(previous)
+        ? (
+            JSON.parse(readFileSync(previous, 'utf8')) as {
+              results: LevelResult[];
+            }
+          ).results.filter((r) => !scenarios.some((s) => s.name === r.scenario))
+        : [];
+    const results: LevelResult[] = [...kept];
     const startedAt = new Date();
     console.log(
       `[load] ${scenarios.length} scenarios x levels ${options.levels.join('/')} · ` +
@@ -390,7 +408,21 @@ async function main(): Promise<void> {
             `p99 ${result.p99} ms  max ${result.max} ms  errors ${(result.errorRate * 100).toFixed(2)}%  ` +
             JSON.stringify(result.status),
         );
-        writeReports(options, scenarios, results, specs, startedAt);
+        const order = allScenarios.map((s) => s.name);
+        results.sort(
+          (a, b) =>
+            order.indexOf(a.scenario) - order.indexOf(b.scenario) ||
+            a.connections - b.connections,
+        );
+        writeReports(
+          options,
+          allScenarios.filter((s) =>
+            results.some((r) => r.scenario === s.name),
+          ),
+          results,
+          specs,
+          startedAt,
+        );
       }
     }
     console.log(`[load] done: load/results/summary.md`);

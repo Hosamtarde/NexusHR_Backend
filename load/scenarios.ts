@@ -63,6 +63,9 @@ const managersAndHr = (f: Fixtures) =>
 const employees = (f: Fixtures) => f.users.filter((u) => u.role === 'employee');
 
 export function buildScenarios(resetPool: () => Promise<void>): Scenario[] {
+  // One rotation for every run of the scenario: requests still in flight when
+  // a run ends must not meet a reused account in the next run.
+  let nextPoolUser: (() => LoadUser) | null = null;
   return [
     {
       name: 'login',
@@ -107,7 +110,8 @@ export function buildScenarios(resetPool: () => Promise<void>): Scenario[] {
       mainPage: false,
       reset: resetPool,
       requests: (f) => {
-        const nextUser = rotator(f.pool);
+        nextPoolUser ??= rotator(f.pool);
+        const nextUser = nextPoolUser;
         return [
           {
             method: 'POST',
@@ -188,91 +192,88 @@ export function buildScenarios(resetPool: () => Promise<void>): Scenario[] {
     {
       name: 'mixed',
       description:
-        'Realistic mix per request: notifications 20%, requests 15%, /auth/me 10%, org chart 10%, ' +
-        'leave balance 10%, payroll 10%, attendance list 8%, tasks 7%, new leave request 5%, dashboard 5%',
+        'Realistic mix (fixed weighted sequence of 100 requests per connection): notifications 20%, ' +
+        'requests 15%, /auth/me 10%, org chart 10%, leave balance 10%, payroll 10%, attendance or ' +
+        'team list 8%, tasks 7%, new leave request 5%, dashboard (employees: leave balance) 5%',
       mainPage: true,
       requests: (f) => {
         const userOf = perConnection(f.users);
         const year = new Date().getFullYear();
-        const mix: [number, (user: LoadUser) => Partial<Request>][] = [
-          [
-            20,
-            () => ({ method: 'GET', path: '/notifications?page=1&limit=20' }),
-          ],
-          [15, () => ({ method: 'GET', path: '/requests?page=1&limit=20' })],
-          [10, () => ({ method: 'GET', path: '/auth/me' })],
-          [10, () => ({ method: 'GET', path: '/org-chart/me' })],
-          [10, () => ({ method: 'GET', path: '/leave-balances/me' })],
-          [10, () => ({ method: 'GET', path: '/payroll/me?page=1&limit=12' })],
-          // employees have no attendance read route (see the known gaps)
-          [
-            8,
-            (u) => ({
-              method: 'GET',
-              path:
-                u.role === 'employee'
-                  ? '/org-chart/list?limit=20'
-                  : '/attendance?page=1&limit=20',
-            }),
-          ],
-          [7, () => ({ method: 'GET', path: '/tasks?page=1&limit=20' })],
-          [
-            5,
-            (u) =>
-              u.role === 'employee'
-                ? {
-                    method: 'POST',
-                    path: '/requests',
-                    body: JSON.stringify({
-                      request_type: 'leave',
-                      leave_type_id: 1,
-                      start_date: `${year}-12-20`,
-                      end_date: `${year}-12-20`,
-                      reason: 'Load test',
-                    }),
-                  }
-                : { method: 'GET', path: '/requests?page=1&limit=20' },
-          ],
-          [
-            5,
-            (u) => ({
-              method: 'GET',
-              path:
-                u.role === 'employee'
-                  ? '/leave-balances/me'
-                  : '/reports/dashboard',
-            }),
-          ],
-        ];
-        const total = mix.reduce((sum, [weight]) => sum + weight, 0);
-        let seed = 42;
-        const random = () => {
-          seed = (seed * 1103515245 + 12345) % 2147483648;
-          return seed / 2147483648;
+        const leave = JSON.stringify({
+          request_type: 'leave',
+          leave_type_id: 1,
+          start_date: `${year}-12-20`,
+          end_date: `${year}-12-20`,
+          reason: 'Load test',
+        });
+        type Step = {
+          weight: number;
+          method: 'GET' | 'POST';
+          path: (u: LoadUser) => string;
+          body?: string;
         };
-        return [
+        const steps: Step[] = [
           {
+            weight: 20,
             method: 'GET',
-            path: '/',
-            setupRequest: (req, context) => {
-              const user = userOf(context as Context);
-              let roll = random() * total;
-              const [, build] =
-                mix.find(([weight]) => (roll -= weight) < 0) ?? mix[0];
-              const chosen = build(user);
-              const next: Request = {
-                ...req,
-                method: chosen.method,
-                path: chosen.path,
-                headers: { ...json, ...auth(user) },
-              };
-              // autocannon cannot send an explicit undefined body
-              if (chosen.body) next.body = chosen.body;
-              else delete next.body;
-              return next;
-            },
+            path: () => '/notifications?page=1&limit=20',
+          },
+          {
+            weight: 15,
+            method: 'GET',
+            path: () => '/requests?page=1&limit=20',
+          },
+          { weight: 10, method: 'GET', path: () => '/auth/me' },
+          { weight: 10, method: 'GET', path: () => '/org-chart/me' },
+          { weight: 10, method: 'GET', path: () => '/leave-balances/me' },
+          {
+            weight: 10,
+            method: 'GET',
+            path: () => '/payroll/me?page=1&limit=12',
+          },
+          // employees have no attendance read route (see the known gaps)
+          {
+            weight: 8,
+            method: 'GET',
+            path: (u) =>
+              u.role === 'employee'
+                ? '/org-chart/list?limit=20'
+                : '/attendance?page=1&limit=20',
+          },
+          { weight: 7, method: 'GET', path: () => '/tasks?page=1&limit=20' },
+          { weight: 5, method: 'POST', path: () => '/requests', body: leave },
+          {
+            weight: 5,
+            method: 'GET',
+            path: (u) =>
+              u.role === 'employee'
+                ? '/leave-balances/me'
+                : '/reports/dashboard',
           },
         ];
+        // spread each step evenly through the sequence instead of in blocks
+        const sequence = steps
+          .flatMap((step) =>
+            Array.from({ length: step.weight }, (_, i) => ({
+              step,
+              order: (i + 0.5) / step.weight,
+            })),
+          )
+          .sort((a, b) => a.order - b.order)
+          .map(({ step }) => step);
+        return sequence.map((step): Request => ({
+          method: step.method,
+          path: '/',
+          ...(step.body ? { body: step.body } : {}),
+          setupRequest: (req, context) => {
+            const user = userOf(context as Context);
+            return {
+              ...req,
+              path: step.path(user),
+              headers: step.body ? { ...json, ...auth(user) } : auth(user),
+            };
+          },
+        }));
       },
     },
   ];

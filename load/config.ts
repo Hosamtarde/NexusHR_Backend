@@ -23,6 +23,8 @@ export interface LoadOptions {
   /** Scenario names to run (default: all). */
   scenarios: string[] | null;
   port: number;
+  /** Keep the previous summary rows of scenarios this run does not measure. */
+  merge: boolean;
   /** Request timeout in seconds; a timed-out request counts as an error. */
   timeout: number;
 }
@@ -52,5 +54,6 @@ export function readOptions(argv: string[]): LoadOptions {
     scenarios: list(arg('scenarios')),
     port: Number(arg('port') ?? 3999),
     timeout: Number(arg('timeout') ?? 10),
+    merge: argv.includes('--merge'),
   };
 }
