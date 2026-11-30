@@ -47,36 +47,46 @@ export function chainStub(results: {
   };
 }
 
+/**
+ * A mock whose recorded call arguments are typed unknown, so a spec has to
+ * say what it expects to find in them.
+ */
+export type StubFn = jest.Mock<any, unknown[]>;
+
+export function stubFn(impl?: (...args: unknown[]) => unknown): StubFn {
+  return jest.fn<any, unknown[]>(impl);
+}
+
 /** Repository stub whose create/save behave like TypeORM on plain objects. */
 export interface RepoStub {
-  create: jest.Mock;
-  save: jest.Mock;
-  insert: jest.Mock;
-  find: jest.Mock;
-  findOne: jest.Mock;
-  findAndCount: jest.Mock;
-  count: jest.Mock;
-  update: jest.Mock;
-  delete: jest.Mock;
-  remove: jest.Mock;
-  createQueryBuilder: jest.Mock;
-  manager: { query: jest.Mock };
+  create: StubFn;
+  save: StubFn;
+  insert: StubFn;
+  find: StubFn;
+  findOne: StubFn;
+  findAndCount: StubFn;
+  count: StubFn;
+  update: StubFn;
+  delete: StubFn;
+  remove: StubFn;
+  createQueryBuilder: StubFn;
+  manager: { query: StubFn };
 }
 
 export function repoStub(): RepoStub {
   return {
-    create: jest.fn((value: unknown) => value),
-    save: jest.fn((value: unknown) => Promise.resolve(value)),
-    insert: jest.fn(() => Promise.resolve({})),
-    find: jest.fn(() => Promise.resolve([])),
-    findOne: jest.fn(() => Promise.resolve(null)),
-    findAndCount: jest.fn(() => Promise.resolve([[], 0])),
-    count: jest.fn(() => Promise.resolve(0)),
-    update: jest.fn(() => Promise.resolve({ affected: 1 })),
-    delete: jest.fn(() => Promise.resolve({ affected: 1 })),
-    remove: jest.fn((value: unknown) => Promise.resolve(value)),
-    createQueryBuilder: jest.fn(),
-    manager: { query: jest.fn() },
+    create: stubFn((value) => value),
+    save: stubFn((value) => Promise.resolve(value)),
+    insert: stubFn(() => Promise.resolve({})),
+    find: stubFn(() => Promise.resolve([])),
+    findOne: stubFn(() => Promise.resolve(null)),
+    findAndCount: stubFn(() => Promise.resolve([[], 0])),
+    count: stubFn(() => Promise.resolve(0)),
+    update: stubFn(() => Promise.resolve({ affected: 1 })),
+    delete: stubFn(() => Promise.resolve({ affected: 1 })),
+    remove: stubFn((value) => Promise.resolve(value)),
+    createQueryBuilder: stubFn(),
+    manager: { query: stubFn() },
   };
 }
 
