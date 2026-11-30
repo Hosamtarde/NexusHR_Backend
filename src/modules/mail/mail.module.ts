@@ -11,15 +11,19 @@ import { MailService } from './mail.service';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        transport: {
-          host: config.get<string>('MAIL_HOST'),
-          port: Number(config.get<string>('MAIL_PORT')),
-          secure: false,
-          auth: {
-            user: config.get<string>('MAIL_USER'),
-            pass: config.get<string>('MAIL_PASS'),
-          },
-        },
+        // MAIL_TRANSPORT=json renders each mail without sending it (tests).
+        transport:
+          config.get<string>('MAIL_TRANSPORT') === 'json'
+            ? { jsonTransport: true }
+            : {
+                host: config.get<string>('MAIL_HOST'),
+                port: Number(config.get<string>('MAIL_PORT')),
+                secure: false,
+                auth: {
+                  user: config.get<string>('MAIL_USER'),
+                  pass: config.get<string>('MAIL_PASS'),
+                },
+              },
         defaults: {
           from: config.get<string>('MAIL_FROM'),
         },

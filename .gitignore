@@ -4,3 +4,6 @@ dist/
 *.log
 uploads/
 backup_*.sql
+.env.test
+coverage/
+load/results/raw/

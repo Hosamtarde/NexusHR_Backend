@@ -29,7 +29,11 @@ import { RocketChatModule } from './modules/rocketchat/rocketchat.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      // Automated tests read .env.test so they never pick up the dev database.
+      envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
+    }),
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
     TypeOrmModule.forRootAsync({
@@ -46,12 +50,16 @@ import { RocketChatModule } from './modules/rocketchat/rocketchat.module';
         synchronize: false,
       }),
     }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60000,
-        limit: 120,
-      },
-    ]),
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: 60000,
+          limit: 120,
+        },
+      ],
+      // Set to true only by the load tests. Read on every request.
+      skipIf: () => process.env.THROTTLE_DISABLED === 'true',
+    }),
     UsersModule,
     AuthModule,
     DepartmentsModule,
