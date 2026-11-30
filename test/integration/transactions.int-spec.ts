@@ -4,6 +4,7 @@ import {
   TestContext,
 } from '../support/app-factory';
 import { cleanDatabase } from '../support/database';
+import { waitFor } from '../support/wait-for';
 import { Factory, Org } from '../support/factories';
 import { RequestsService } from '../../src/modules/requests/requests.service';
 import { PayrollService } from '../../src/modules/payroll/payroll.service';
@@ -109,10 +110,21 @@ describe('Transactions and rollback (integration)', () => {
         { status: RequestStatus.APPROVED },
         org.hr.user_id,
       );
-      await settle();
-      const notificationsBefore = await ctx.dataSource
-        .getRepository(NotificationEntity)
-        .countBy({ user_id: org.employee.user_id });
+      // the first approval notifies the decision and the low balance (2 left)
+      const notificationsBefore = await waitFor(async () => {
+        const types = (
+          await ctx.dataSource
+            .getRepository(NotificationEntity)
+            .findBy({ user_id: org.employee.user_id })
+        ).map((n) => n.type);
+        expect(types.sort()).toEqual(
+          [
+            NotificationType.LEAVE_BALANCE_LOW,
+            NotificationType.REQUEST_REVIEWED,
+          ].sort(),
+        );
+        return types.length;
+      });
 
       await expect(
         requests.review(
@@ -121,7 +133,6 @@ describe('Transactions and rollback (integration)', () => {
           org.hr.user_id,
         ),
       ).rejects.toThrow('Insufficient balance. Requested 3 days, available 2.');
-      await settle();
 
       expect(await requestOf(second.request_id)).toMatchObject({
         request_status: RequestStatus.PENDING,
@@ -280,18 +291,19 @@ describe('Transactions and rollback (integration)', () => {
         [RepaymentStatus.PAID, february.payroll_id],
         [RepaymentStatus.PENDING, null],
       ]);
-      await settle();
-      const types = (
-        await ctx.dataSource
-          .getRepository(NotificationEntity)
-          .findBy({ user_id: org.employee.user_id })
-      ).map((n) => n.type);
-      expect(
-        types.filter((t) => t === NotificationType.LOAN_INSTALMENT_PAID),
-      ).toHaveLength(2);
-      expect(
-        types.filter((t) => t === NotificationType.PAYSLIP_GENERATED),
-      ).toHaveLength(2);
+      await waitFor(async () => {
+        const types = (
+          await ctx.dataSource
+            .getRepository(NotificationEntity)
+            .findBy({ user_id: org.employee.user_id })
+        ).map((n) => n.type);
+        expect(
+          types.filter((t) => t === NotificationType.LOAN_INSTALMENT_PAID),
+        ).toHaveLength(2);
+        expect(
+          types.filter((t) => t === NotificationType.PAYSLIP_GENERATED),
+        ).toHaveLength(2);
+      });
     });
 
     it('rolls the instalment back when the payslip cannot be saved', async () => {

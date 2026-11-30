@@ -4,6 +4,7 @@ import {
   settle,
 } from '../support/app-factory';
 import { cleanDatabase } from '../support/database';
+import { waitFor } from '../support/wait-for';
 import { Factory, Org } from '../support/factories';
 import { RequestsService } from '../../src/modules/requests/requests.service';
 import { TasksService } from '../../src/modules/tasks/tasks.service';
@@ -62,18 +63,20 @@ describe('Domain events to notifications, mail and chat (integration)', () => {
           request_type: RequestType.PERMISSION,
           reason: 'Doctor',
         });
-      await settle();
-
-      expect(await notificationsOf(org.manager.user_id)).toEqual([
-        NotificationType.REQUEST_SUBMITTED,
-      ]);
-      expect(ctx.gateway.pushes).toContainEqual({
-        userIds: [org.manager.user_id],
-        payload: expect.objectContaining({
-          type: NotificationType.REQUEST_SUBMITTED,
-          link: `/requests/${request.request_id}`,
-        }) as unknown,
+      await waitFor(async () => {
+        expect(await notificationsOf(org.manager.user_id)).toEqual([
+          NotificationType.REQUEST_SUBMITTED,
+        ]);
       });
+      await waitFor(() =>
+        expect(ctx.gateway.pushes).toContainEqual({
+          userIds: [org.manager.user_id],
+          payload: expect.objectContaining({
+            type: NotificationType.REQUEST_SUBMITTED,
+            link: `/requests/${request.request_id}`,
+          }) as unknown,
+        }),
+      );
     });
 
     // TODO: known bug. New requests are announced to the department manager,
@@ -89,10 +92,11 @@ describe('Domain events to notifications, mail and chat (integration)', () => {
             request_type: RequestType.PERMISSION,
             reason: 'Doctor',
           });
-        await settle();
-        expect(await notificationsOf(org.otherManager.user_id)).toEqual([
-          NotificationType.REQUEST_SUBMITTED,
-        ]);
+        await waitFor(async () => {
+          expect(await notificationsOf(org.otherManager.user_id)).toEqual([
+            NotificationType.REQUEST_SUBMITTED,
+          ]);
+        });
       },
     );
 
@@ -120,18 +124,20 @@ describe('Domain events to notifications, mail and chat (integration)', () => {
         { status: RequestStatus.APPROVED },
         org.manager.user_id,
       );
-      await settle();
-
-      expect(await notificationsOf(org.employee.user_id)).toEqual(
-        expect.arrayContaining([
-          NotificationType.REQUEST_REVIEWED,
-          NotificationType.LEAVE_BALANCE_LOW,
-        ]),
-      );
-      const mail = ctx.mails.find((m) => m.template === 'request-reviewed');
-      expect(mail).toMatchObject({ to: org.employee.email });
-      expect(mail?.error).toBeUndefined();
-      expect(mail?.html).toContain(org.employee.fullName);
+      await waitFor(async () => {
+        expect(await notificationsOf(org.employee.user_id)).toEqual(
+          expect.arrayContaining([
+            NotificationType.REQUEST_REVIEWED,
+            NotificationType.LEAVE_BALANCE_LOW,
+          ]),
+        );
+      });
+      await waitFor(() => {
+        const mail = ctx.mails.find((m) => m.template === 'request-reviewed');
+        expect(mail).toMatchObject({ to: org.employee.email });
+        expect(mail?.error).toBeUndefined();
+        expect(mail?.html).toContain(org.employee.fullName);
+      });
     });
   });
 
@@ -146,27 +152,27 @@ describe('Domain events to notifications, mail and chat (integration)', () => {
     });
     await tasks.updateCompletion(task.task_id, org.employee.user_id, 100);
     await tasks.updateCompletion(task.task_id, org.employee2.user_id, 100);
-    await settle();
-
-    expect(await notificationsOf(org.employee.user_id)).toEqual([
-      NotificationType.TASK_ASSIGNED,
-    ]);
-    expect(await notificationsOf(org.manager.user_id)).toEqual([
-      NotificationType.TASK_COMPLETED,
-    ]);
+    await waitFor(async () => {
+      expect(await notificationsOf(org.employee.user_id)).toEqual([
+        NotificationType.TASK_ASSIGNED,
+      ]);
+      expect(await notificationsOf(org.manager.user_id)).toEqual([
+        NotificationType.TASK_COMPLETED,
+      ]);
+    });
   });
 
   it('notifies the employee, the new and the old manager of a manager change', async () => {
     await ctx.moduleRef
       .get(OrgChartService)
       .changeManager(org.employee.user_id, org.otherManager.user_id);
-    await settle();
-
-    for (const user of [org.employee, org.otherManager, org.manager]) {
-      expect(await notificationsOf(user.user_id)).toEqual([
-        NotificationType.MANAGER_CHANGED,
-      ]);
-    }
+    await waitFor(async () => {
+      for (const user of [org.employee, org.otherManager, org.manager]) {
+        expect(await notificationsOf(user.user_id)).toEqual([
+          NotificationType.MANAGER_CHANGED,
+        ]);
+      }
+    });
   });
 
   it('sends the payslip as a notification, a rendered mail and a chat message', async () => {
@@ -184,16 +190,20 @@ describe('Domain events to notifications, mail and chat (integration)', () => {
     await ctx.moduleRef
       .get(PayrollService)
       .generateForEmployee(org.employee.user_id, '2099-05-01');
-    await settle(300);
-
-    expect(await notificationsOf(org.employee.user_id)).toEqual([
-      NotificationType.PAYSLIP_GENERATED,
-    ]);
-    const mail = ctx.mails.find((m) => m.template === 'payslip-generated');
-    expect(mail?.error).toBeUndefined();
-    expect(mail?.html).toContain('3000.00');
-    const dms = ctx.chat.callsTo('sendDirectMessageToUserId');
-    expect(dms.map((call) => call.args[0])).toEqual([chatUser!._id]);
+    await waitFor(async () => {
+      expect(await notificationsOf(org.employee.user_id)).toEqual([
+        NotificationType.PAYSLIP_GENERATED,
+      ]);
+    });
+    await waitFor(() => {
+      const mail = ctx.mails.find((m) => m.template === 'payslip-generated');
+      expect(mail?.error).toBeUndefined();
+      expect(mail?.html).toContain('3000.00');
+    });
+    await waitFor(() => {
+      const dms = ctx.chat.callsTo('sendDirectMessageToUserId');
+      expect(dms.map((call) => call.args[0])).toEqual([chatUser!._id]);
+    });
   });
 
   it('invites the applicant with the meeting link and tells HR', async () => {
@@ -205,18 +215,20 @@ describe('Domain events to notifications, mail and chat (integration)', () => {
       .scheduleInterview(application.application_id, {
         interview_at: new Date(Date.now() + 3 * 86_400_000).toISOString(),
       });
-    await settle();
-
     expect(saved.meeting_url).toMatch(
       /^https:\/\/meet\.example\.test\/nexushr-/,
     );
-    const mail = ctx.mails.find((m) => m.template === 'interview-scheduled');
-    expect(mail).toMatchObject({ to: application.email });
-    expect(mail?.error).toBeUndefined();
-    expect(mail?.html).toContain(saved.meeting_url);
-    expect(await notificationsOf(org.hr.user_id)).toEqual([
-      NotificationType.INTERVIEW_SCHEDULED,
-    ]);
+    await waitFor(() => {
+      const mail = ctx.mails.find((m) => m.template === 'interview-scheduled');
+      expect(mail).toMatchObject({ to: application.email });
+      expect(mail?.error).toBeUndefined();
+      expect(mail?.html).toContain(saved.meeting_url);
+    });
+    await waitFor(async () => {
+      expect(await notificationsOf(org.hr.user_id)).toEqual([
+        NotificationType.INTERVIEW_SCHEDULED,
+      ]);
+    });
   });
 
   it('renders every status mail sent to applicants', async () => {
@@ -230,12 +242,16 @@ describe('Domain events to notifications, mail and chat (integration)', () => {
       a.application_id,
       RecruitmentStatus.REJECTED,
     );
-    await settle();
-
-    const mails = ctx.mails.filter((m) => m.template === 'application-status');
-    expect(mails).toHaveLength(2);
-    expect(
-      mails.every((m) => m.error === undefined && (m.html ?? '').length > 100),
-    ).toBe(true);
+    await waitFor(() => {
+      const mails = ctx.mails.filter(
+        (m) => m.template === 'application-status',
+      );
+      expect(mails).toHaveLength(2);
+      expect(
+        mails.every(
+          (m) => m.error === undefined && (m.html ?? '').length > 100,
+        ),
+      ).toBe(true);
+    });
   });
 });
