@@ -5,6 +5,7 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { RocketChatService } from '../../src/modules/rocketchat/rocketchat.service';
 import { MailService } from '../../src/modules/mail/mail.service';
+import { NotificationsGateway } from '../../src/modules/notifications/notifications.gateway';
 import { FakeRocketChat } from './fake-rocket-chat';
 
 export interface SentMail {
@@ -23,11 +24,30 @@ export interface TestContext {
   close(): Promise<void>;
 }
 
-async function compileModule(chat: FakeRocketChat): Promise<TestingModule> {
-  return Test.createTestingModule({ imports: [AppModule] })
+/** Records live pushes; used where no WebSocket server is running. */
+export class RecordingGateway {
+  pushes: { userIds: number[]; payload: unknown }[] = [];
+
+  pushToUsers(userIds: number[], payload: unknown): void {
+    if (userIds.length) this.pushes.push({ userIds, payload });
+  }
+
+  pushToUser(userId: number, payload: unknown): void {
+    this.pushes.push({ userIds: [userId], payload });
+  }
+}
+
+async function compileModule(
+  chat: FakeRocketChat,
+  gateway?: RecordingGateway,
+): Promise<TestingModule> {
+  let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(RocketChatService)
-    .useValue(chat)
-    .compile();
+    .useValue(chat);
+  if (gateway) {
+    builder = builder.overrideProvider(NotificationsGateway).useValue(gateway);
+  }
+  return builder.compile();
 }
 
 function captureMails(moduleRef: TestingModule): SentMail[] {
@@ -41,10 +61,15 @@ function captureMails(moduleRef: TestingModule): SentMail[] {
   return mails;
 }
 
+export interface IntegrationContext extends TestContext {
+  gateway: RecordingGateway;
+}
+
 /** Full AppModule against hrms_test, without an HTTP server. */
-export async function createIntegrationContext(): Promise<TestContext> {
+export async function createIntegrationContext(): Promise<IntegrationContext> {
   const chat = new FakeRocketChat();
-  const moduleRef = await compileModule(chat);
+  const gateway = new RecordingGateway();
+  const moduleRef = await compileModule(chat, gateway);
   moduleRef.useLogger(['error']);
   await moduleRef.init();
   const mails = captureMails(moduleRef);
@@ -52,6 +77,7 @@ export async function createIntegrationContext(): Promise<TestContext> {
     moduleRef,
     dataSource: moduleRef.get(DataSource),
     chat,
+    gateway,
     mails,
     close: () => moduleRef.close(),
   };

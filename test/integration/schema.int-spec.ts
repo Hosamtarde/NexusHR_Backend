@@ -1,4 +1,8 @@
-import { createIntegrationContext, TestContext } from '../support/app-factory';
+import {
+  createIntegrationContext,
+  settle,
+  TestContext,
+} from '../support/app-factory';
 
 describe('Schema built by the migrations', () => {
   let ctx: TestContext;
@@ -7,7 +11,10 @@ describe('Schema built by the migrations', () => {
     ctx = await createIntegrationContext();
   });
 
+  afterEach(() => settle());
+
   afterAll(async () => {
+    await settle();
     await ctx.close();
   });
 
