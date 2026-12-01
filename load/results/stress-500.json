@@ -1,0 +1,171 @@
+{
+  "startedAt": "2026-12-01T18:13:48.613Z",
+  "options": {
+    "levels": [
+      500
+    ],
+    "duration": 20,
+    "warmup": 5,
+    "scenarios": [
+      "login",
+      "auth-me",
+      "requests-list",
+      "checkin-checkout",
+      "notifications",
+      "dashboard",
+      "mixed"
+    ],
+    "port": 3999,
+    "timeout": 10,
+    "merge": false,
+    "stress": true
+  },
+  "uvThreadpoolSize": "default (4)",
+  "users": 650,
+  "poolAccounts": 40000,
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13420H (12 logical cores)",
+    "memoryGb": 15.6,
+    "os": "win32 10.0.26300",
+    "node": "v24.21.0",
+    "mysql": "8.0.46",
+    "note": "load generator, API server and MySQL (Docker, tmpfs) on the same machine"
+  },
+  "results": [
+    {
+      "scenario": "login",
+      "connections": 500,
+      "durationSec": 20,
+      "requests": 653,
+      "rps": 32.7,
+      "p50": 7821.7,
+      "p95": 9792.2,
+      "p99": 9979.1,
+      "max": 10000.9,
+      "errorRate": 0.347,
+      "availability": 0.653,
+      "status": {
+        "200": 653
+      },
+      "socketErrors": 0,
+      "timeouts": 347,
+      "errorSamples": []
+    },
+    {
+      "scenario": "auth-me",
+      "connections": 500,
+      "durationSec": 20,
+      "requests": 22060,
+      "rps": 1103,
+      "p50": 439.8,
+      "p95": 605.4,
+      "p99": 691.4,
+      "max": 873.7,
+      "errorRate": 0,
+      "availability": 1,
+      "status": {
+        "200": 22060
+      },
+      "socketErrors": 0,
+      "timeouts": 0,
+      "errorSamples": []
+    },
+    {
+      "scenario": "checkin-checkout",
+      "connections": 500,
+      "durationSec": 20,
+      "requests": 5500,
+      "rps": 275,
+      "p50": 1768.1,
+      "p95": 2074.9,
+      "p99": 2128.6,
+      "max": 2156.6,
+      "errorRate": 0,
+      "availability": 1,
+      "status": {
+        "201": 5500
+      },
+      "socketErrors": 0,
+      "timeouts": 0,
+      "errorSamples": []
+    },
+    {
+      "scenario": "requests-list",
+      "connections": 500,
+      "durationSec": 20,
+      "requests": 8709,
+      "rps": 435.5,
+      "p50": 1102,
+      "p95": 1805.6,
+      "p99": 2396.6,
+      "max": 2529.1,
+      "errorRate": 0,
+      "availability": 1,
+      "status": {
+        "200": 8709
+      },
+      "socketErrors": 0,
+      "timeouts": 0,
+      "errorSamples": []
+    },
+    {
+      "scenario": "notifications",
+      "connections": 500,
+      "durationSec": 20,
+      "requests": 15438,
+      "rps": 771.9,
+      "p50": 616.9,
+      "p95": 1048.4,
+      "p99": 1248.4,
+      "max": 1467.4,
+      "errorRate": 0,
+      "availability": 1,
+      "status": {
+        "200": 15438
+      },
+      "socketErrors": 0,
+      "timeouts": 0,
+      "errorSamples": []
+    },
+    {
+      "scenario": "dashboard",
+      "connections": 500,
+      "durationSec": 20,
+      "requests": 5308,
+      "rps": 265.4,
+      "p50": 1817.5,
+      "p95": 2623.7,
+      "p99": 3060.8,
+      "max": 3214.1,
+      "errorRate": 0,
+      "availability": 1,
+      "status": {
+        "200": 5308
+      },
+      "socketErrors": 0,
+      "timeouts": 0,
+      "errorSamples": []
+    },
+    {
+      "scenario": "mixed",
+      "connections": 500,
+      "durationSec": 20,
+      "requests": 9961,
+      "rps": 498.1,
+      "p50": 814.7,
+      "p95": 2211,
+      "p99": 2552.9,
+      "max": 5027.4,
+      "errorRate": 0,
+      "availability": 1,
+      "status": {
+        "200": 9461,
+        "201": 500
+      },
+      "socketErrors": 0,
+      "timeouts": 0,
+      "errorSamples": []
+    }
+  ],
+  "serverAlive": "yes: the process is running and POST /auth/login answered 200 in 402 ms"
+}

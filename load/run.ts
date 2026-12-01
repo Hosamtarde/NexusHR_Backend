@@ -8,6 +8,12 @@
  *   npm run test:load -- --levels=10,50 --duration=10 --scenarios=login,mixed
  *
  * Results: load/results/raw/ (full, gitignored) and load/results/summary.*
+ *
+ *   npm run test:stress:seed        # once: 650 users, 40000 pool accounts
+ *   npm run test:stress             # 500 users, 20 s + 5 s warm-up
+ *
+ * The stress run writes load/results/stress-500.md and stress-500.json only.
+ * UV_THREADPOOL_SIZE, when set, is passed to the server process.
  */
 import { ChildProcess, spawn } from 'child_process';
 import {
@@ -24,7 +30,13 @@ import autocannon, { Request } from 'autocannon';
 import { JwtService } from '@nestjs/jwt';
 import { createConnection } from 'mysql2/promise';
 import { loadTestEnv, mysqlConfig, ROOT_DIR } from '../test/support/test-env';
-import { LoadOptions, POOL_FIRST_ID, readOptions } from './config';
+import {
+  LOAD_PASSWORD,
+  LoadOptions,
+  POOL_FIRST_ID,
+  readOptions,
+  STRESS_LEVEL,
+} from './config';
 import { buildScenarios, Fixtures, LoadUser, Scenario } from './scenarios';
 
 const RESULTS = join(ROOT_DIR, 'load', 'results');
@@ -90,7 +102,7 @@ async function waitForServer(
   throw new Error('the server did not start within 60 s');
 }
 
-async function loadFixtures(): Promise<Fixtures> {
+async function loadFixtures(stress: boolean): Promise<Fixtures> {
   const conn = await createConnection(mysqlConfig());
   const [rows] = await conn.query(
     `SELECT user_id, email, role FROM users WHERE email LIKE '%@load.test' ORDER BY user_id`,
@@ -100,6 +112,13 @@ async function loadFixtures(): Promise<Fixtures> {
   if (all.length < 200) {
     throw new Error(
       'hrms_test is not seeded for the load test: run npm run test:load:seed',
+    );
+  }
+  // one user per connection, so no account is shared by two connections
+  const seeded = all.filter((u) => u.user_id < POOL_FIRST_ID).length;
+  if (stress && seeded < STRESS_LEVEL) {
+    throw new Error(
+      `hrms_test has ${seeded} users, the stress test needs ${STRESS_LEVEL}: run npm run test:stress:seed`,
     );
   }
   // Tokens are signed here, with the server secret and a 2 hour lifetime,
@@ -339,6 +358,92 @@ function writeReports(
   writeFileSync(join(RESULTS, 'summary.md'), lines.join('\n'));
 }
 
+/** After the run: is the server process still up and does it answer? */
+async function checkAlive(
+  port: number,
+  server: ChildProcess,
+  user: LoadUser | undefined,
+): Promise<string> {
+  if (server.exitCode !== null || server.signalCode !== null) {
+    return `NO: the server process exited (code ${server.exitCode}, signal ${server.signalCode})`;
+  }
+  try {
+    const started = Date.now();
+    const res = await fetch(`http://127.0.0.1:${port}/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: user?.email, password: LOAD_PASSWORD }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    const ms = Date.now() - started;
+    return res.status === 200
+      ? `yes: the process is running and POST /auth/login answered 200 in ${ms} ms`
+      : `NO: the process is running but POST /auth/login answered ${res.status}`;
+  } catch (error) {
+    return `NO: the process is running but POST /auth/login failed (${(error as Error).message})`;
+  }
+}
+
+function writeStressReports(
+  options: LoadOptions,
+  scenarios: Scenario[],
+  results: LevelResult[],
+  specs: ReturnType<typeof machine>,
+  startedAt: Date,
+  fixtures: Fixtures,
+  alive: string | null,
+): void {
+  const stamp = startedAt.toISOString().replace(/[:.]/g, '-');
+  mkdirSync(RAW, { recursive: true });
+  const uvThreadpoolSize = process.env.UV_THREADPOOL_SIZE ?? 'default (4)';
+  const payload = {
+    startedAt: startedAt.toISOString(),
+    options,
+    uvThreadpoolSize,
+    users: fixtures.users.length,
+    poolAccounts: fixtures.pool.length,
+    machine: specs,
+    results,
+    serverAlive: alive,
+  };
+  const json = JSON.stringify(payload, null, 2) + '\n';
+  writeFileSync(join(RAW, `stress-${stamp}.json`), json);
+  writeFileSync(join(RESULTS, `stress-${STRESS_LEVEL}.json`), json);
+
+  const byName = new Map(scenarios.map((s) => [s.name, s]));
+  const pct = (value: number) => `${(value * 100).toFixed(2)}%`;
+  const lines = [
+    `# Stress test results (${STRESS_LEVEL} concurrent users)`,
+    '',
+    `Run: ${startedAt.toISOString()} · ${options.duration} s measured after ${options.warmup} s warm-up · timeout ${options.timeout} s · UV_THREADPOOL_SIZE ${uvThreadpoolSize}`,
+    '',
+    `Data: ${fixtures.users.length} seeded users (one per connection), ${fixtures.pool.length} check-in pool accounts.`,
+    '',
+    `Machine: ${specs.cpu}, ${specs.memoryGb} GB RAM, ${specs.os}, Node ${specs.node}, MySQL ${specs.mysql}. ${specs.note}.`,
+    '',
+    '| Scenario | Users | Req/s | p50 ms | p95 ms | p99 ms | Max ms | Errors | Availability | Status codes | Target (main pages ≤ 4 s, 99%) |',
+    '|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|',
+    ...results.map(
+      (r) =>
+        `| ${r.scenario} | ${r.connections} | ${r.rps} | ${r.p50} | ${r.p95} | ${r.p99} | ${r.max} | ${pct(r.errorRate)} | ${pct(r.availability)} | ${Object.entries(
+          r.status,
+        )
+          .map(([c, n]) => `${c}×${n}`)
+          .join(
+            ' ',
+          )}${r.socketErrors ? ` socket errors×${r.socketErrors}` : ''}${r.timeouts ? ` timeouts×${r.timeouts}` : ''} | ${verdict(r, byName.get(r.scenario)!)} |`,
+    ),
+    '',
+    `Server alive after the run: ${alive ?? 'not checked yet (run in progress)'}`,
+    '',
+    'Scenarios:',
+    '',
+    ...scenarios.map((s) => `- **${s.name}**: ${s.description}`),
+    '',
+  ];
+  writeFileSync(join(RESULTS, `stress-${STRESS_LEVEL}.md`), lines.join('\n'));
+}
+
 async function main(): Promise<void> {
   loadTestEnv();
   const options = readOptions(process.argv.slice(2));
@@ -366,7 +471,7 @@ async function main(): Promise<void> {
 
   try {
     await waitForServer(options.port, server);
-    const fixtures = await loadFixtures();
+    const fixtures = await loadFixtures(options.stress);
     const conn = await createConnection(mysqlConfig());
     const [versionRows] = await conn.query('SELECT VERSION() AS v');
     await conn.end();
@@ -380,7 +485,7 @@ async function main(): Promise<void> {
     // measure again (re-running one scenario keeps the others)
     const previous = join(RESULTS, 'summary.json');
     const kept: LevelResult[] =
-      options.merge && existsSync(previous)
+      !options.stress && options.merge && existsSync(previous)
         ? (
             JSON.parse(readFileSync(previous, 'utf8')) as {
               results: LevelResult[];
@@ -389,6 +494,11 @@ async function main(): Promise<void> {
         : [];
     const results: LevelResult[] = [...kept];
     const startedAt = new Date();
+    if (options.stress) {
+      console.log(
+        `[stress] UV_THREADPOOL_SIZE ${process.env.UV_THREADPOOL_SIZE ?? 'default (4)'}`,
+      );
+    }
     console.log(
       `[load] ${scenarios.length} scenarios x levels ${options.levels.join('/')} · ` +
         `${options.duration} s + ${options.warmup} s warm-up each · ${fixtures.users.length} users, ${fixtures.pool.length} pool accounts`,
@@ -414,16 +524,38 @@ async function main(): Promise<void> {
             order.indexOf(a.scenario) - order.indexOf(b.scenario) ||
             a.connections - b.connections,
         );
-        writeReports(
-          options,
-          allScenarios.filter((s) =>
-            results.some((r) => r.scenario === s.name),
-          ),
-          results,
-          specs,
-          startedAt,
+        const measured = allScenarios.filter((s) =>
+          results.some((r) => r.scenario === s.name),
         );
+        if (options.stress) {
+          writeStressReports(
+            options,
+            measured,
+            results,
+            specs,
+            startedAt,
+            fixtures,
+            null,
+          );
+        } else {
+          writeReports(options, measured, results, specs, startedAt);
+        }
       }
+    }
+    if (options.stress) {
+      const alive = await checkAlive(options.port, server, fixtures.users[0]);
+      writeStressReports(
+        options,
+        allScenarios.filter((s) => results.some((r) => r.scenario === s.name)),
+        results,
+        specs,
+        startedAt,
+        fixtures,
+        alive,
+      );
+      console.log(`[stress] server alive after the run: ${alive}`);
+      console.log(`[stress] done: load/results/stress-${STRESS_LEVEL}.md`);
+      return;
     }
     console.log(`[load] done: load/results/summary.md`);
   } finally {

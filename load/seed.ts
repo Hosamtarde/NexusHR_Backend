@@ -5,6 +5,7 @@
  *
  *   npm run test:load:seed            # defaults
  *   LOAD_POOL=40000 npm run test:load:seed
+ *   npm run test:stress:seed          # 650 users and 40000 pool accounts
  *
  * It recreates the database from the migrations first: never point it at a
  * database you want to keep (the helpers refuse names not ending in _test).
