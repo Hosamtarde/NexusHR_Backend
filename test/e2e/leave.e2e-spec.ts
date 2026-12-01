@@ -256,19 +256,21 @@ describe('Leave flow (e2e)', () => {
     await review(org.manager, idOf(created), 'pending').expect(400);
   });
 
-  // TODO: known bug. ?year is not validated and NaN reaches the query.
-  it.failing('answers a non-numeric year with 400', async () => {
+  it('answers an invalid year with 400 on every endpoint that reads it', async () => {
+    for (const year of ['abc', '1999', '2026.5']) {
+      const res = await api
+        .by(org.employee, 'get', `/leave-balances/me?year=${year}`)
+        .expect(400);
+      expect(message(res)).toBe(
+        'year must be a whole number between 2000 and 2100',
+      );
+    }
     await api
-      .by(org.employee, 'get', '/leave-balances/me?year=abc')
+      .by(org.hr, 'post', '/leave-balances/calculate?year=abc')
       .expect(400);
-  });
-
-  it('shows what a non-numeric year does today', async () => {
-    const res = await api.by(
-      org.employee,
-      'get',
-      '/leave-balances/me?year=abc',
-    );
-    expect(res.status).toBe(500);
+    await api.by(org.hr, 'get', '/leave-balances?year=abc').expect(400);
+    await api
+      .by(org.employee, 'get', '/leave-balances/me?year=2026')
+      .expect(200);
   });
 });

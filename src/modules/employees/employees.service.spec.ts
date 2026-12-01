@@ -1,4 +1,8 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EmployeesService } from './employees.service';
@@ -13,6 +17,7 @@ describe('EmployeesService', () => {
   let saved: { entity: string; value: Record<string, unknown> }[];
   let chat: { calls: unknown[][] };
   let accessChanged: unknown[];
+  let departments: number[];
   let service: EmployeesService;
 
   const dto = {
@@ -47,9 +52,14 @@ describe('EmployeesService', () => {
         return Promise.resolve(row);
       },
     };
+    departments = [2, 4];
     const dataSource = {
       transaction: (work: (m: typeof manager) => Promise<unknown>) =>
         work(manager),
+      getRepository: () => ({
+        count: ({ where }: { where: { department_id: number } }) =>
+          Promise.resolve(departments.includes(where.department_id) ? 1 : 0),
+      }),
     };
     const provisioning = {
       provisionEmployee: (...args: unknown[]) => {
@@ -107,6 +117,15 @@ describe('EmployeesService', () => {
       expect(chat.calls).toEqual([['provision', 31, 'Secret123']]);
     });
 
+    it('rejects a department that does not exist with 400, before any write', async () => {
+      await expect(
+        service.create({ ...dto, department_id: 99 }),
+      ).rejects.toThrow(
+        new BadRequestException('Department #99 does not exist'),
+      );
+      expect(saved).toEqual([]);
+    });
+
     it('refuses an email that is already used', async () => {
       users.findOne.mockResolvedValue({ user_id: 1 });
       await expect(service.create(dto)).rejects.toThrow(ConflictException);
@@ -159,6 +178,13 @@ describe('EmployeesService', () => {
       await service.update(31, { department_id: 4 });
       await flushPromises();
       expect(chat.calls).toEqual([['sync', 31, 2]]);
+    });
+
+    it('rejects a move to a department that does not exist', async () => {
+      await expect(service.update(31, { department_id: 99 })).rejects.toThrow(
+        'Department #99 does not exist',
+      );
+      expect(profiles.update).not.toHaveBeenCalled();
     });
 
     it('returns 404 for an unknown employee', async () => {

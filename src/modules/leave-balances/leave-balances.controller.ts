@@ -18,6 +18,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Role } from '../../common/enums/enums';
 import { QueryLeaveBalancesDto } from './dto/query-leave-balances.dto';
+import { ParseYearPipe } from '../../common/pipes/parse-year.pipe';
 
 @ApiBearerAuth()
 @Controller('leave-balances')
@@ -31,9 +32,9 @@ export class LeaveBalancesController {
   @ApiQuery({ name: 'year', required: false, example: 2026 })
   findMine(
     @CurrentUser('user_id') userId: number,
-    @Query('year') year?: string,
+    @Query('year', ParseYearPipe) year?: number,
   ) {
-    const targetYear = year ? Number(year) : new Date().getFullYear();
+    const targetYear = year ?? new Date().getFullYear();
     return this.leaveBalancesService.findByUser(userId, targetYear);
   }
 
@@ -57,8 +58,8 @@ export class LeaveBalancesController {
 
   @Post('calculate')
   @ApiQuery({ name: 'year', required: false, example: 2026 })
-  calculate(@Query('year') year?: string) {
-    const targetYear = year ? Number(year) : new Date().getFullYear();
+  calculate(@Query('year', ParseYearPipe) year?: number) {
+    const targetYear = year ?? new Date().getFullYear();
     return this.leaveBalancesService.calculateForYear(targetYear);
   }
 }

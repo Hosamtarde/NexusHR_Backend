@@ -84,22 +84,18 @@ describe('Attendance and pagination (integration)', () => {
       ).toBe(1);
     });
 
-    // TODO: known bug. Two simultaneous check-ins both pass the "already
-    // checked in" lookup; the unique key stops the second insert, but the
-    // error reaches the client as a 500 instead of the 400 message.
-    it.failing(
-      'answers a simultaneous second check-in with 400, not a database error',
-      async () => {
-        const results = await Promise.allSettled([
-          attendance.checkIn(org.employee.user_id),
-          attendance.checkIn(org.employee.user_id),
-        ]);
-        const rejected = results.find((r) => r.status === 'rejected');
-        expect((rejected as PromiseRejectedResult).reason).toBeInstanceOf(
-          HttpException,
-        );
-      },
-    );
+    it('answers a simultaneous second check-in with 400, not a database error', async () => {
+      const results = await Promise.allSettled([
+        attendance.checkIn(org.employee.user_id),
+        attendance.checkIn(org.employee.user_id),
+      ]);
+      const rejected = results.find((r) => r.status === 'rejected');
+      const reason = (rejected as PromiseRejectedResult)
+        .reason as HttpException;
+      expect(reason).toBeInstanceOf(HttpException);
+      expect(reason.getStatus()).toBe(400);
+      expect(reason.message).toBe('You have already checked in today');
+    });
 
     it('reads only the dates inside the salary month', async () => {
       for (const date of [

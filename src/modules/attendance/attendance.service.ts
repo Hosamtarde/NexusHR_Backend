@@ -4,7 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Between, In } from 'typeorm';
+import { Repository, Between, In, QueryFailedError } from 'typeorm';
 import { AttendanceEntity } from './attendance.entity';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { PaginatedResult } from '../../common/interfaces/paginated-result.interface';
@@ -47,7 +47,19 @@ export class AttendanceService {
       attendance_status: determineStatus(currentTime),
     });
 
-    return this.attendanceRepository.save(record);
+    try {
+      return await this.attendanceRepository.save(record);
+    } catch (error) {
+      // A simultaneous check-in won the race: the unique key on
+      // (user_id, attendance_date) refused this one.
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string }).code === 'ER_DUP_ENTRY'
+      ) {
+        throw new BadRequestException('You have already checked in today');
+      }
+      throw error;
+    }
   }
 
   async checkOut(userId: number): Promise<AttendanceEntity> {

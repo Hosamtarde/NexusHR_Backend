@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { LeaveBalancesController } from './leave-balances.controller';
+import { ParseYearPipe } from '../../common/pipes/parse-year.pipe';
 
 describe('LeaveBalancesController year handling', () => {
   let asked: { userId?: number; year: number }[];
@@ -27,21 +28,31 @@ describe('LeaveBalancesController year handling', () => {
   });
 
   it('uses the requested year for the signed-in user', async () => {
-    await controller.findMine(7, '2025');
+    await controller.findMine(7, 2025);
     expect(asked).toEqual([{ userId: 7, year: 2025 }]);
   });
+});
 
-  // TODO: known bug. "year" is read with Number() and no validation, so
-  // ?year=abc reaches the database as NaN (the e2e test shows a 500).
-  it.failing('rejects a non-numeric year', async () => {
-    await expect(controller.findMine(7, 'abc')).rejects.toThrow(
-      BadRequestException,
-    );
+describe('ParseYearPipe', () => {
+  const pipe = new ParseYearPipe();
+
+  it('leaves a missing or empty year undefined', () => {
+    expect(pipe.transform(undefined)).toBeUndefined();
+    expect(pipe.transform('')).toBeUndefined();
   });
 
-  it.failing('rejects a non-numeric year when calculating', async () => {
-    await expect(controller.calculate('abc')).rejects.toThrow(
-      BadRequestException,
-    );
+  it('reads a whole year', () => {
+    expect(pipe.transform('2026')).toBe(2026);
   });
+
+  it.each(['abc', '2026.5', '1999', '2101', '20x6'])(
+    'rejects %s with 400',
+    (value) => {
+      expect(() => pipe.transform(value)).toThrow(
+        new BadRequestException(
+          'year must be a whole number between 2000 and 2100',
+        ),
+      );
+    },
+  );
 });

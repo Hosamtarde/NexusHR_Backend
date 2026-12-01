@@ -7,6 +7,7 @@ import {
   IsArray,
   IsInt,
   ArrayMinSize,
+  ArrayUnique,
 } from 'class-validator';
 import { TaskPriority } from '../../../common/enums/enums';
 
@@ -28,6 +29,7 @@ export class CreateTaskDto {
 
   @IsArray()
   @ArrayMinSize(1)
+  @ArrayUnique({ message: 'assigned_user_ids must not contain duplicates' })
   @IsInt({ each: true })
   assigned_user_ids!: number[];
 }

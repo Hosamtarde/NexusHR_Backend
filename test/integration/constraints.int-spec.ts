@@ -229,85 +229,71 @@ describe('Database constraints (integration)', () => {
     });
   });
 
-  describe('service calls that hit a constraint (known bugs)', () => {
-    // TODO: known bug. assigned_tasks.task_id references tasks with ON DELETE
-    // NO ACTION, and TasksService.remove deletes the task row only, so every
-    // task that has an assignee (all of them) fails with a 500.
-    it.failing('deletes a task that has assignees', async () => {
+  describe('service calls that used to hit a constraint', () => {
+    const status = (error: unknown) => {
+      expect(error).toBeInstanceOf(HttpException);
+      return (error as HttpException).getStatus();
+    };
+
+    it('deletes a task together with its assignments', async () => {
       const task = await factory.task({
         assignedBy: org.manager.user_id,
-        assignees: [{ userId: org.employee.user_id }],
+        assignees: [
+          { userId: org.employee.user_id },
+          { userId: org.employee2.user_id },
+        ],
       });
       await ctx.moduleRef
         .get(TasksService)
         .remove(task.task_id, org.manager.user_id, Role.MANAGER);
-      const rows = await ctx.dataSource.query<unknown[]>(
-        'SELECT 1 FROM tasks WHERE task_id = ?',
-        [task.task_id],
-      );
-      expect(rows).toHaveLength(0);
-    });
-
-    it('confirms the task delete fails on the foreign key, not on a check', async () => {
-      const task = await factory.task({
-        assignedBy: org.manager.user_id,
-        assignees: [{ userId: org.employee.user_id }],
-      });
-      const error = await failure(
-        ctx.moduleRef
-          .get(TasksService)
-          .remove(task.task_id, org.manager.user_id, Role.MANAGER),
-      );
-      expect(isForeignKey(error)).toBe(true);
-    });
-
-    // TODO: known bug. Deleting a department that still has employees (or is
-    // used by a plan) is not checked, so the FK error surfaces as a 500
-    // instead of a 409 with a clear message.
-    it.failing(
-      'refuses to delete a department in use with an HTTP error',
-      async () => {
-        const error = await failure(
-          ctx.moduleRef
-            .get(DepartmentsService)
-            .remove(org.engineering.department_id),
+      for (const table of ['tasks', 'assigned_tasks']) {
+        const rows = await ctx.dataSource.query<unknown[]>(
+          `SELECT 1 FROM ${table} WHERE task_id = ?`,
+          [task.task_id],
         );
-        expect(error).toBeInstanceOf(HttpException);
-      },
-    );
+        expect(rows).toHaveLength(0);
+      }
+    });
 
-    it('confirms the department delete fails on the foreign key', async () => {
+    it('refuses with 409 to delete a department that still has employees', async () => {
       const error = await failure(
         ctx.moduleRef
           .get(DepartmentsService)
           .remove(org.engineering.department_id),
       );
-      expect(isForeignKey(error)).toBe(true);
+      expect(status(error)).toBe(409);
     });
 
-    // TODO: known bug. An unknown department_id is not checked before the
-    // insert, so the FK error surfaces as a 500 instead of a 400/404.
-    it.failing(
-      'rejects an employee for an unknown department with an HTTP error',
-      async () => {
-        const error = await failure(
-          ctx.moduleRef.get(EmployeesService).create({
-            first_name: 'New',
-            last_name: 'Person',
-            email: 'new.person@example.test',
-            password: 'Secret123',
-            department_id: 999999,
-            position: 'QA',
-            hire_date: '2026-01-01',
-            basic_salary: 2000,
-            employment_type: EmploymentType.FULL_TIME,
-          }),
-        );
-        expect(error).toBeInstanceOf(HttpException);
-      },
-    );
+    it('refuses with 409 to delete a department used by a plan', async () => {
+      const empty = await factory.department('Empty');
+      await factory.plan({
+        createdBy: org.hr.user_id,
+        departmentId: empty.department_id,
+      });
+      const error = await failure(
+        ctx.moduleRef.get(DepartmentsService).remove(empty.department_id),
+      );
+      expect(status(error)).toBe(409);
+    });
 
-    it('rolls the user row back when the profile insert fails', async () => {
+    it('rejects an employee for an unknown department with 400', async () => {
+      const error = await failure(
+        ctx.moduleRef.get(EmployeesService).create({
+          first_name: 'New',
+          last_name: 'Person',
+          email: 'new.person@example.test',
+          password: 'Secret123',
+          department_id: 999999,
+          position: 'QA',
+          hire_date: '2026-01-01',
+          basic_salary: 2000,
+          employment_type: EmploymentType.FULL_TIME,
+        }),
+      );
+      expect(status(error)).toBe(400);
+    });
+
+    it('creates no user row when the department does not exist', async () => {
       await failure(
         ctx.moduleRef.get(EmployeesService).create({
           first_name: 'New',

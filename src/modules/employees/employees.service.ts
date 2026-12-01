@@ -11,6 +11,7 @@ interface EmployeeCardRow {
 }
 
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   ConflictException,
@@ -21,6 +22,7 @@ import { DataSource, Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { UserEntity } from '../users/user.entity';
 import { EmployeeProfileEntity } from './employee-profile.entity';
+import { DepartmentEntity } from '../departments/department.entity';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { PaginatedResult } from '../../common/interfaces/paginated-result.interface';
@@ -57,6 +59,7 @@ export class EmployeesService {
       );
       throw new ConflictException('A user with this email already exists');
     }
+    await this.assertDepartmentExists(dto.department_id);
 
     const savedProfile = await this.dataSource.transaction(async (manager) => {
       const hashedPassword = await bcrypt.hash(dto.password, 10);
@@ -127,6 +130,7 @@ export class EmployeesService {
   ): Promise<EmployeeProfileEntity> {
     const profile = await this.findOne(userId);
     const previousDepartmentId = profile.department_id;
+    await this.assertDepartmentExists(dto.department_id);
 
     if (dto.first_name || dto.last_name || dto.phone_number) {
       await this.usersRepository.update(userId, {
@@ -166,6 +170,20 @@ export class EmployeesService {
     });
 
     void this.chatProvisioning.deactivateEmployee(profile.user_id);
+  }
+
+  private async assertDepartmentExists(departmentId?: number): Promise<void> {
+    if (departmentId === undefined || departmentId === null) {
+      return;
+    }
+    const found = await this.dataSource
+      .getRepository(DepartmentEntity)
+      .count({ where: { department_id: departmentId } });
+    if (!found) {
+      throw new BadRequestException(
+        `Department #${departmentId} does not exist`,
+      );
+    }
   }
 
   async findCard(userId: number): Promise<EmployeeCard> {
