@@ -29,7 +29,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
       this.logger.error(
-        `${request.method} ${request.url} — ${
+        `${request.method} ${request.url} - ${
           exception instanceof Error ? exception.message : String(exception)
         }`,
         exception instanceof Error ? exception.stack : undefined,

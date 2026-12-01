@@ -156,7 +156,7 @@ export class PayrollService {
         }
 
         this.logger.log(
-          `Payroll #${payroll.payroll_id} for user #${userId} (${salaryMonth}) — ` +
+          `Payroll #${payroll.payroll_id} for user #${userId} (${salaryMonth}) - ` +
             `basic ${basicSalary}, bonuses ${bonuses}, loan ${loanInstallment}, ` +
             `unpaid ${unpaidDays}d, half-paid ${halfPaidDays}d, ` +
             `absent ${absenceDays}d, net ${netSalary}`,
@@ -204,7 +204,7 @@ export class PayrollService {
         dto.bonuses ?? 0,
       );
       this.logger.log(
-        `Payroll generated for user #${dto.user_id} — month ${dto.salary_month}, net ${payroll.net_salary}`,
+        `Payroll generated for user #${dto.user_id} - month ${dto.salary_month}, net ${payroll.net_salary}`,
       );
       return payroll;
     }
@@ -216,7 +216,7 @@ export class PayrollService {
     const activeProfiles = allProfiles.filter((p) => p.user.status === true);
 
     this.logger.log(
-      `Starting bulk payroll for ${activeProfiles.length} active employees — month ${dto.salary_month}`,
+      `Starting bulk payroll for ${activeProfiles.length} active employees - month ${dto.salary_month}`,
     );
 
     const results: PayrollEntity[] = [];
@@ -240,7 +240,7 @@ export class PayrollService {
     }
 
     this.logger.log(
-      `Bulk payroll finished — generated ${results.length}, skipped ${skipped}`,
+      `Bulk payroll finished - generated ${results.length}, skipped ${skipped}`,
     );
 
     return results;
@@ -315,7 +315,7 @@ export class PayrollService {
     const saved = await this.payrollRepository.save(payroll);
 
     this.logger.log(
-      `Payroll #${id} updated — bonuses ${saved.bonuses}, deductions ${saved.deductions}, net ${saved.net_salary}`,
+      `Payroll #${id} updated - bonuses ${saved.bonuses}, deductions ${saved.deductions}, net ${saved.net_salary}`,
     );
 
     return saved;
@@ -337,7 +337,7 @@ export class PayrollService {
     await this.payrollRepository.remove(payroll);
 
     this.logger.warn(
-      `Payroll #${id} deleted — user #${payroll.user_id}, month ${payroll.salary_month}`,
+      `Payroll #${id} deleted - user #${payroll.user_id}, month ${payroll.salary_month}`,
     );
 
     return { message: `Payroll record #${id} deleted successfully` };
