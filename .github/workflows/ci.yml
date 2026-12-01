@@ -28,6 +28,9 @@ jobs:
         env:
           PUPPETEER_SKIP_DOWNLOAD: true
 
+      - name: Check that tracked files are English only
+        run: npm run check:english
+
       - name: Build
         run: npm run build
 
