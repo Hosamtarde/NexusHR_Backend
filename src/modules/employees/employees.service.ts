@@ -55,7 +55,7 @@ export class EmployeesService {
     });
     if (existing) {
       this.logger.warn(
-        `Employee creation rejected: email already exists \u2014 ${dto.email}`,
+        `Employee creation rejected: email already exists - ${dto.email}`,
       );
       throw new ConflictException('A user with this email already exists');
     }

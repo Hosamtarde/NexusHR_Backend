@@ -1,4 +1,4 @@
-﻿import { ReportColumnType } from '../interfaces/report-result.interface';
+import { ReportColumnType } from '../interfaces/report-result.interface';
 
 const EM_DASH = '\u2014';
 const SHEKEL = '\u20AA';

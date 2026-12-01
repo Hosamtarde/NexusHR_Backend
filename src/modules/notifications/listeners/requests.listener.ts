@@ -6,10 +6,10 @@ import { NOTIFICATION_EVENTS } from '../../../common/events/notification-events'
 import { NotificationType, RequestType } from '../../../common/enums/enums';
 
 const REQUEST_LABELS: Record<string, string> = {
-  [RequestType.LEAVE]: 'إجازة',
-  [RequestType.LOAN]: 'سلفة',
-  [RequestType.PERMISSION]: 'استئذان',
-  [RequestType.CUSTOM]: 'طلب خاص',
+  [RequestType.LEAVE]: 'leave',
+  [RequestType.LOAN]: 'loan',
+  [RequestType.PERMISSION]: 'permission',
+  [RequestType.CUSTOM]: 'custom',
 };
 
 export interface RequestEvent {
@@ -40,14 +40,14 @@ export class RequestsListener {
         this.recipients.getName(event.employeeId),
       ]);
 
-      const label = REQUEST_LABELS[event.requestType] ?? 'طلب';
+      const label = REQUEST_LABELS[event.requestType] ?? 'new';
 
       await this.notificationsService.createMany(
         approvers.map((userId) => ({
           user_id: userId,
           type: NotificationType.REQUEST_SUBMITTED,
-          title: 'طلب جديد بانتظار قرارك',
-          message: `قدّم ${name} طلب ${label}.`,
+          title: 'New request awaiting your decision',
+          message: `${name} submitted a ${label} request.`,
           link: `/requests/${event.requestId}`,
         })),
       );
@@ -63,14 +63,16 @@ export class RequestsListener {
   async onReviewed(event: RequestReviewedEvent) {
     try {
       const reviewer = await this.recipients.getName(event.reviewerId);
-      const label = REQUEST_LABELS[event.requestType] ?? 'طلب';
-      const verb = event.approved ? 'وافق على' : 'رفض';
+      const label = REQUEST_LABELS[event.requestType] ?? 'new';
+      const verb = event.approved ? 'approved' : 'rejected';
 
       await this.notificationsService.create({
         user_id: event.employeeId,
         type: NotificationType.REQUEST_REVIEWED,
-        title: event.approved ? 'تمت الموافقة على طلبك' : 'تم رفض طلبك',
-        message: `${reviewer} ${verb} طلب ${label} الخاص بك.`,
+        title: event.approved
+          ? 'Your request was approved'
+          : 'Your request was rejected',
+        message: `${reviewer} ${verb} your ${label} request.`,
         link: `/requests/${event.requestId}`,
       });
     } catch (error) {
@@ -89,14 +91,14 @@ export class RequestsListener {
         this.recipients.getName(event.employeeId),
       ]);
 
-      const label = REQUEST_LABELS[event.requestType] ?? 'طلب';
+      const label = REQUEST_LABELS[event.requestType] ?? 'new';
 
       await this.notificationsService.createMany(
         approvers.map((userId) => ({
           user_id: userId,
           type: NotificationType.REQUEST_CANCELLED,
-          title: 'تم سحب طلب',
-          message: `سحب ${name} طلب ${label} قبل البتّ فيه.`,
+          title: 'A request was withdrawn',
+          message: `${name} withdrew a ${label} request before a decision was made.`,
         })),
       );
     } catch (error) {

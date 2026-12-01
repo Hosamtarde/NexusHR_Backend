@@ -4,12 +4,12 @@ export class LinkRequestsToLeaveTypes1790703659664 implements MigrationInterface
   name = 'LinkRequestsToLeaveTypes1790703659664';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    // ١. عمود جديد فارغ — العمود القديم ما زال موجوداً ببياناته
+    // 1. A new empty column; the old column still holds its data
     await queryRunner.query(
       `ALTER TABLE \`requests\` ADD \`leave_type_id\` int NULL`,
     );
 
-    // ٢. نقل البيانات: كل قيمة enum تُربط بصفّها المقابل بالاسم
+    // 2. Move the data: each enum value is linked to its matching row by name
     await queryRunner.query(`
       UPDATE \`requests\` r
       JOIN \`leave_types\` lt ON lt.\`type_name\` = CASE r.\`leave_type\`
@@ -22,12 +22,12 @@ export class LinkRequestsToLeaveTypes1790703659664 implements MigrationInterface
       WHERE r.\`leave_type\` IS NOT NULL
     `);
 
-    // ٣. الآن الحذف آمن — البيانات انتقلت
+    // 3. Dropping is safe now: the data has moved
     await queryRunner.query(
       `ALTER TABLE \`requests\` DROP COLUMN \`leave_type\``,
     );
 
-    // ٤. الربط الرسمي
+    // 4. The foreign key
     await queryRunner.query(`
       ALTER TABLE \`requests\`
       ADD CONSTRAINT \`FK_2655833f1b53e3643f9855461cc\`

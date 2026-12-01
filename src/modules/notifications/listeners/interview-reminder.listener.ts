@@ -34,7 +34,7 @@ export class InterviewReminderListener {
   ): Promise<void> {
     await this.mailService.send(
       event.email,
-      `تذكير بموعد مقابلتك \u2014 ${event.position}`,
+      `Reminder of your interview \u2014 ${event.position}`,
       'interview-reminder',
       {
         applicantName: event.applicantName,
@@ -57,8 +57,8 @@ export class InterviewReminderListener {
         adminIds.map((userId) => ({
           user_id: userId,
           type: NotificationType.INTERVIEW_SCHEDULED,
-          title: 'تذكير: مقابلة قريبة',
-          message: `مقابلة ${event.applicantName} لوظيفة ${event.position} بتاريخ ${when}. رابط الغرفة: ${event.meetingUrl}`,
+          title: 'Reminder: upcoming interview',
+          message: `Interview with ${event.applicantName} for the ${event.position} position on ${when}. Room link: ${event.meetingUrl}`,
           link: `/recruitment/${event.applicationId}`,
         })),
       );

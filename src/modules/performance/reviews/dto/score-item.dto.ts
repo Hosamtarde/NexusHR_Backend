@@ -17,7 +17,7 @@ export class ScoreItemDto {
   @Min(1)
   score!: number;
 
-  @ApiPropertyOptional({ example: 'سلّم كل المهام في وقتها' })
+  @ApiPropertyOptional({ example: 'Delivered every task on time' })
   @IsOptional()
   @IsString()
   @MaxLength(255)

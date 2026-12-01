@@ -6,10 +6,10 @@ export class SeedLeaveTypes1790702573220 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
       INSERT INTO \`leave_types\` (\`type_name\`, \`payment_type\`, \`default_days\`) VALUES
-        ('إجازة سنوية', 'paid', 21),
-        ('إجازة مرضية', 'paid', 14),
-        ('إجازة اضطرارية', 'paid', 5),
-        ('إجازة بدون راتب', 'unpaid', 0)
+        ('Annual Leave', 'paid', 21),
+        ('Sick Leave', 'paid', 14),
+        ('Emergency Leave', 'paid', 5),
+        ('Unpaid Leave', 'unpaid', 0)
     `);
   }
 
@@ -17,7 +17,7 @@ export class SeedLeaveTypes1790702573220 implements MigrationInterface {
     await queryRunner.query(`
       DELETE FROM \`leave_types\`
       WHERE \`type_name\` IN (
-        'إجازة سنوية', 'إجازة مرضية', 'إجازة اضطرارية', 'إجازة بدون راتب'
+        'Annual Leave', 'Sick Leave', 'Emergency Leave', 'Unpaid Leave'
       )
     `);
   }

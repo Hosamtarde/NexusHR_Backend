@@ -17,7 +17,7 @@ import { CriterionDto } from './criterion.dto';
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 export class CreatePlanDto {
-  @ApiProperty({ example: 'تقييم الربع الرابع 2026' })
+  @ApiProperty({ example: 'Q4 2026 review' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)

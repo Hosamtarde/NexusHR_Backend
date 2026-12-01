@@ -30,8 +30,8 @@ export class MiscListener {
       await this.notificationsService.create({
         user_id: event.userId,
         type: NotificationType.LEAVE_BALANCE_LOW,
-        title: 'رصيد إجازاتك شارف على الانتهاء',
-        message: `تبقّى لك ${event.remainingDays} يوم من رصيد "${event.typeName}".`,
+        title: 'Your leave balance is running low',
+        message: `You have ${event.remainingDays} day(s) left in your "${event.typeName}" balance.`,
         link: '/leave-balances/me',
       });
     } catch (error) {
@@ -48,18 +48,18 @@ export class MiscListener {
       await this.notificationsService.create({
         user_id: event.userId,
         type: NotificationType.MANAGER_CHANGED,
-        title: 'تم تحديث مديرك المباشر',
+        title: 'Your direct manager was updated',
         message: event.managerName
-          ? `صار ${event.managerName} مديرك المباشر.`
-          : 'ما عاد لك مدير مباشر. تواصل مع الموارد البشرية.',
+          ? `${event.managerName} is now your direct manager.`
+          : 'You no longer have a direct manager. Please contact HR.',
         link: '/org-chart/me',
       });
       if (event.managerId) {
         await this.notificationsService.create({
           user_id: event.managerId,
           type: NotificationType.MANAGER_CHANGED,
-          title: 'موظف جديد في فريقك',
-          message: `${event.employeeName} صار يتبعك مباشرة.`,
+          title: 'New employee in your team',
+          message: `${event.employeeName} now reports to you directly.`,
           link: '/org-chart/me',
         });
       }
@@ -70,8 +70,8 @@ export class MiscListener {
         await this.notificationsService.create({
           user_id: event.previousManagerId,
           type: NotificationType.MANAGER_CHANGED,
-          title: 'تغيّر فريقك',
-          message: `${event.employeeName} ما عاد يتبعك.`,
+          title: 'Your team changed',
+          message: `${event.employeeName} no longer reports to you.`,
           link: '/org-chart/me',
         });
       }

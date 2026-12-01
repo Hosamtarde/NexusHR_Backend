@@ -68,7 +68,7 @@ export class PayrollReportService {
 
     const rows = raw.map((row) => ({
       employee: row.employee,
-      department: row.department ?? 'بدون قسم',
+      department: row.department ?? 'No department',
       salaryMonth: this.toMonth(row.salaryMonth),
       basicSalary: Number(row.basicSalary),
       bonuses: Number(row.bonuses),
@@ -86,38 +86,38 @@ export class PayrollReportService {
     const months = new Set(rows.map((row) => row.salaryMonth));
 
     return {
-      title: 'تقرير الرواتب',
+      title: 'Payroll Report',
       period: { from: query.from, to: query.to },
       generatedAt: new Date().toISOString(),
       columns: [
-        { key: 'employee', label: 'الموظف', type: 'text', width: 24 },
-        { key: 'department', label: 'القسم', type: 'text', width: 18 },
-        { key: 'salaryMonth', label: 'الشهر', type: 'text', width: 12 },
+        { key: 'employee', label: 'Employee', type: 'text', width: 24 },
+        { key: 'department', label: 'Department', type: 'text', width: 18 },
+        { key: 'salaryMonth', label: 'Month', type: 'text', width: 12 },
         {
           key: 'basicSalary',
-          label: 'الراتب الأساسي',
+          label: 'Basic salary',
           type: 'money',
           width: 18,
         },
-        { key: 'bonuses', label: 'العلاوات', type: 'money', width: 16 },
-        { key: 'deductions', label: 'الخصومات', type: 'money', width: 16 },
+        { key: 'bonuses', label: 'Bonuses', type: 'money', width: 16 },
+        { key: 'deductions', label: 'Deductions', type: 'money', width: 16 },
         {
           key: 'loanPortion',
-          label: 'منها أقساط قروض',
+          label: 'Of which loan installments',
           type: 'money',
           width: 18,
         },
-        { key: 'netSalary', label: 'صافي الراتب', type: 'money', width: 18 },
+        { key: 'netSalary', label: 'Net salary', type: 'money', width: 18 },
       ],
       rows,
       summary: [
-        { label: 'عدد الكشوف', value: rows.length },
-        { label: 'عدد الأشهر', value: months.size },
-        { label: 'إجمالي الأساسي', value: sum('basicSalary') },
-        { label: 'إجمالي العلاوات', value: sum('bonuses') },
-        { label: 'إجمالي الخصومات', value: sum('deductions') },
-        { label: 'إجمالي أقساط القروض', value: sum('loanPortion') },
-        { label: 'إجمالي المدفوع', value: sum('netSalary') },
+        { label: 'Payslips', value: rows.length },
+        { label: 'Months', value: months.size },
+        { label: 'Total basic salary', value: sum('basicSalary') },
+        { label: 'Total bonuses', value: sum('bonuses') },
+        { label: 'Total deductions', value: sum('deductions') },
+        { label: 'Total loan installments', value: sum('loanPortion') },
+        { label: 'Total paid', value: sum('netSalary') },
       ],
     };
   }

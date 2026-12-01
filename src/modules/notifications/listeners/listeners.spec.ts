@@ -88,8 +88,8 @@ describe('notification listeners', () => {
         {
           user_id: 2,
           type: NotificationType.REQUEST_SUBMITTED,
-          title: 'طلب جديد بانتظار قرارك',
-          message: 'قدّم User 7 طلب إجازة.',
+          title: 'New request awaiting your decision',
+          message: 'User 7 submitted a leave request.',
           link: '/requests/9',
         },
       ]);
@@ -106,8 +106,8 @@ describe('notification listeners', () => {
       expect(sink.stored[0]).toMatchObject({
         user_id: 7,
         type: NotificationType.REQUEST_REVIEWED,
-        title: 'تم رفض طلبك',
-        message: 'User 2 رفض طلب سلفة الخاص بك.',
+        title: 'Your request was rejected',
+        message: 'User 2 rejected your loan request.',
       });
     });
 
@@ -147,13 +147,15 @@ describe('notification listeners', () => {
         assignedBy: 2,
       });
       expect(sink.stored.map((n) => n.user_id)).toEqual([7, 8]);
-      expect(sink.stored[0].message).toBe('كلّفك User 2 بمهمة "Report".');
+      expect(sink.stored[0].message).toBe(
+        'User 2 assigned you the task "Report".',
+      );
     });
 
     it.each([
-      [TaskStatus.IN_PROGRESS, 'قيد التنفيذ'],
-      [TaskStatus.COMPLETED, 'منجزة'],
-      [TaskStatus.CANCELLED, 'ملغاة'],
+      [TaskStatus.IN_PROGRESS, 'in progress'],
+      [TaskStatus.COMPLETED, 'completed'],
+      [TaskStatus.CANCELLED, 'cancelled'],
     ])('uses a readable label for status %s', async (status, label) => {
       await listener().onStatusChanged({
         taskId: 4,
@@ -161,7 +163,7 @@ describe('notification listeners', () => {
         userIds: [7],
         status,
       });
-      expect(sink.stored[0].message).toBe(`أصبحت المهمة "Report" ${label}.`);
+      expect(sink.stored[0].message).toBe(`The task "Report" is now ${label}.`);
     });
 
     it('uses a readable label for the to-do status', async () => {
@@ -171,9 +173,7 @@ describe('notification listeners', () => {
         userIds: [7],
         status: TaskStatus.TODO,
       });
-      expect(sink.stored[0].message).toBe(
-        'أصبحت المهمة "Report" قيد الانتظار.',
-      );
+      expect(sink.stored[0].message).toBe('The task "Report" is now to do.');
     });
 
     it('tells the assigner when everyone finished', async () => {
@@ -238,7 +238,7 @@ describe('notification listeners', () => {
       });
       expect(sink.stored[0]).toMatchObject({
         user_id: 7,
-        message: 'نتيجتك في "Q4" هي 68%.',
+        message: 'Your result in "Q4" is 68%.',
         link: '/performance/reviews/5',
       });
     });
@@ -310,7 +310,8 @@ describe('notification listeners', () => {
         {
           user_id: 7,
           type: NotificationType.LOAN_INSTALMENT_PAID,
-          message: 'خُصم قسط بقيمة 333.33 من راتب شهر 2026-11-01.',
+          message:
+            'An installment of 333.33 was deducted from your salary for 2026-11-01.',
         },
       ]);
     });
@@ -343,7 +344,7 @@ describe('notification listeners', () => {
       expect(sink.stored[0]).toMatchObject({
         user_id: 7,
         type: NotificationType.LEAVE_BALANCE_LOW,
-        message: 'تبقّى لك 2 يوم من رصيد "Annual".',
+        message: 'You have 2 day(s) left in your "Annual" balance.',
       });
     });
 
@@ -367,7 +368,9 @@ describe('notification listeners', () => {
         previousManagerId: null,
       });
       expect(sink.stored).toHaveLength(1);
-      expect(sink.stored[0].message).toContain('ما عاد لك مدير مباشر');
+      expect(sink.stored[0].message).toContain(
+        'You no longer have a direct manager',
+      );
     });
 
     it('never throws when storing fails', async () => {
@@ -404,7 +407,7 @@ describe('notification listeners', () => {
         template: 'application-status',
         context: { applicantName: 'Lina', positionTitle: 'QA' },
       });
-      expect(mail.sent[0].context.statusMessage).toContain('القائمة المختصرة');
+      expect(mail.sent[0].context.statusMessage).toContain('shortlisted');
     });
 
     it('falls back to a generic message for an unknown status', async () => {
@@ -416,7 +419,7 @@ describe('notification listeners', () => {
         status: 'weird',
       });
       expect(mail.sent[0].context.statusMessage).toContain(
-        'تم تحديث حالة طلبك',
+        'The status of your application has been updated',
       );
     });
 
@@ -501,7 +504,7 @@ describe('notification listeners', () => {
         },
       });
       expect(sink.stored.map((n) => n.user_id)).toEqual([1, 4]);
-      expect(sink.stored[0].title).toBe('مقابلة جديدة مجدولة');
+      expect(sink.stored[0].title).toBe('New interview scheduled');
     });
 
     it('uses the reschedule wording when the time moved', async () => {
@@ -510,8 +513,8 @@ describe('notification listeners', () => {
         sink as never,
         recipients as never,
       ).onInterviewScheduled({ ...event, rescheduled: true });
-      expect(mail.sent[0].subject).toContain('تم تغيير موعد مقابلتك');
-      expect(sink.stored[0].title).toBe('تم تغيير موعد مقابلة');
+      expect(mail.sent[0].subject).toContain('Your interview was rescheduled');
+      expect(sink.stored[0].title).toBe('Interview rescheduled');
     });
 
     it('sends the reminder to the candidate and the panel', async () => {
@@ -521,7 +524,7 @@ describe('notification listeners', () => {
         recipients as never,
       ).onInterviewReminder(event);
       expect(mail.sent[0].template).toBe('interview-reminder');
-      expect(sink.stored[0].title).toBe('تذكير: مقابلة قريبة');
+      expect(sink.stored[0].title).toBe('Reminder: upcoming interview');
     });
 
     it('still mails the candidate when the panel notification fails', async () => {

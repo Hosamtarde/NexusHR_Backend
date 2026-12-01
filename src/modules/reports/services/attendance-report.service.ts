@@ -79,7 +79,7 @@ export class AttendanceReportService {
 
       return {
         employee: row.employee,
-        department: row.department ?? 'بدون قسم',
+        department: row.department ?? 'No department',
         presentDays: present,
         lateDays: late,
         absentDays: absent,
@@ -98,36 +98,41 @@ export class AttendanceReportService {
     const totalWorkingDays = totalPresent + totalLate + totalAbsent;
 
     return {
-      title: 'تقرير الحضور والغياب',
+      title: 'Attendance Report',
       period: { from: query.from, to: query.to },
       generatedAt: new Date().toISOString(),
       columns: [
-        { key: 'employee', label: 'الموظف', type: 'text', width: 24 },
-        { key: 'department', label: 'القسم', type: 'text', width: 20 },
-        { key: 'presentDays', label: 'أيام الحضور', type: 'number', width: 14 },
-        { key: 'lateDays', label: 'أيام التأخير', type: 'number', width: 14 },
-        { key: 'absentDays', label: 'أيام الغياب', type: 'number', width: 14 },
-        { key: 'leaveDays', label: 'أيام الإجازة', type: 'number', width: 14 },
+        { key: 'employee', label: 'Employee', type: 'text', width: 24 },
+        { key: 'department', label: 'Department', type: 'text', width: 20 },
+        {
+          key: 'presentDays',
+          label: 'Present days',
+          type: 'number',
+          width: 14,
+        },
+        { key: 'lateDays', label: 'Late days', type: 'number', width: 14 },
+        { key: 'absentDays', label: 'Absent days', type: 'number', width: 14 },
+        { key: 'leaveDays', label: 'Leave days', type: 'number', width: 14 },
         {
           key: 'totalHours',
-          label: 'مجموع الساعات',
+          label: 'Total hours',
           type: 'number',
           width: 16,
         },
         {
           key: 'attendanceRate',
-          label: 'نسبة الحضور',
+          label: 'Attendance rate',
           type: 'percent',
           width: 14,
         },
       ],
       rows,
       summary: [
-        { label: 'عدد الموظفين', value: rows.length },
-        { label: 'إجمالي أيام الحضور', value: totalPresent },
-        { label: 'إجمالي أيام الغياب', value: totalAbsent },
+        { label: 'Employees', value: rows.length },
+        { label: 'Total present days', value: totalPresent },
+        { label: 'Total absent days', value: totalAbsent },
         {
-          label: 'نسبة الحضور العامة',
+          label: 'Overall attendance rate',
           value:
             totalWorkingDays === 0
               ? '—'

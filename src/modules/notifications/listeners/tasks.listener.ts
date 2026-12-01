@@ -6,11 +6,11 @@ import { NOTIFICATION_EVENTS } from '../../../common/events/notification-events'
 import { NotificationType } from '../../../common/enums/enums';
 
 const STATUS_LABELS: Record<string, string> = {
-  todo: 'قيد الانتظار',
-  in_progress: 'قيد التنفيذ',
-  done: 'منجزة',
-  completed: 'منجزة',
-  cancelled: 'ملغاة',
+  todo: 'to do',
+  in_progress: 'in progress',
+  done: 'completed',
+  completed: 'completed',
+  cancelled: 'cancelled',
 };
 
 export interface TaskAssignedEvent {
@@ -51,8 +51,8 @@ export class TasksListener {
         event.userIds.map((userId) => ({
           user_id: userId,
           type: NotificationType.TASK_ASSIGNED,
-          title: 'مهمة جديدة',
-          message: `كلّفك ${assigner} بمهمة "${event.title}".`,
+          title: 'New task',
+          message: `${assigner} assigned you the task "${event.title}".`,
           link: `/tasks/${event.taskId}`,
         })),
       );
@@ -75,8 +75,8 @@ export class TasksListener {
         event.userIds.map((userId) => ({
           user_id: userId,
           type: NotificationType.TASK_STATUS_CHANGED,
-          title: 'تغيّرت حالة مهمة',
-          message: `أصبحت المهمة "${event.title}" ${label}.`,
+          title: 'Task status changed',
+          message: `The task "${event.title}" is now ${label}.`,
           link: `/tasks/${event.taskId}`,
         })),
       );
@@ -94,8 +94,8 @@ export class TasksListener {
       await this.notificationsService.create({
         user_id: event.assignerId,
         type: NotificationType.TASK_COMPLETED,
-        title: 'اكتملت مهمة',
-        message: `أنهى جميع المكلّفين المهمة "${event.title}".`,
+        title: 'Task completed',
+        message: `All assignees have completed the task "${event.title}".`,
         link: `/tasks/${event.taskId}`,
       });
     } catch (error) {

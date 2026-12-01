@@ -28,12 +28,14 @@ interface ApplicationStatusMailEvent {
 }
 
 const APPLICATION_MESSAGES: Record<string, string> = {
-  pending: 'استلمنا طلبك وهو الآن قيد المراجعة من قبل فريق التوظيف.',
+  pending:
+    'We have received your application and it is now being reviewed by the recruitment team.',
   shortlisted:
-    'يسعدنا إبلاغك بأن طلبك اجتاز المراجعة الأولية، وتم إدراجك ضمن القائمة المختصرة.',
-  accepted: 'يسعدنا إبلاغك بقبول طلبك. أهلاً بك معنا.',
+    'We are pleased to let you know that your application passed the initial review and you have been shortlisted.',
+  accepted:
+    'We are pleased to let you know that your application has been accepted. Welcome aboard.',
   rejected:
-    'نشكرك على اهتمامك بالعمل معنا. لم يتم اختيارك لهذه الوظيفة، ونتمنى لك التوفيق.',
+    'Thank you for your interest in working with us. You were not selected for this position, and we wish you the best of luck.',
 };
 
 @Injectable()
@@ -49,7 +51,7 @@ export class EmailListener {
   async onApplicationStatus(event: ApplicationStatusMailEvent): Promise<void> {
     await this.mailService.send(
       event.email,
-      `تحديث على طلب التوظيف — ${event.position}`,
+      `Update on your job application — ${event.position}`,
       'application-status',
       {
         applicantName: event.applicantName,
@@ -57,7 +59,7 @@ export class EmailListener {
         companyName: COMPANY_NAME,
         statusMessage:
           APPLICATION_MESSAGES[event.status] ??
-          'تم تحديث حالة طلبك، يرجى التواصل معنا لمزيد من التفاصيل.',
+          'The status of your application has been updated. Please contact us for more details.',
       },
     );
   }
@@ -73,13 +75,15 @@ export class EmailListener {
 
     await this.mailService.send(
       contact.email,
-      `نتيجة طلب ${REQUEST_LABELS[event.requestType]}`,
+      `Result of your ${REQUEST_LABELS[event.requestType]} request`,
       'request-reviewed',
       {
         employeeName: contact.name,
         requestLabel: REQUEST_LABELS[event.requestType],
         companyName: COMPANY_NAME,
-        statusText: event.approved ? 'تمت الموافقة على طلبك' : 'تم رفض طلبك',
+        statusText: event.approved
+          ? 'Your request was approved'
+          : 'Your request was rejected',
         statusColor: event.approved ? '#16a34a' : '#dc2626',
       },
     );
@@ -96,7 +100,7 @@ export class EmailListener {
 
     await this.mailService.send(
       contact.email,
-      `كشف راتب ${event.salaryMonth}`,
+      `Payslip for ${event.salaryMonth}`,
       'payslip-generated',
       {
         employeeName: contact.name,
@@ -120,7 +124,7 @@ export class EmailListener {
 
     await this.mailService.send(
       contact.email,
-      `نتيجة تقييم الأداء — ${event.planName}`,
+      `Performance review result — ${event.planName}`,
       'review-submitted',
       {
         employeeName: contact.name,

@@ -30,42 +30,42 @@ College of Information Technology and Computer Engineering · Department of IT a
 
 ---
 
-## 📖 عن المشروع
+## 📖 About the project
 
-**NexusHR** هو نظام إدارة موارد بشرية حديث، مصمم ليكون بديلاً بسيطاً وفعّالاً وبأسعار معقولة عن الأنظمة العالمية المعقدة (Workday, SAP SuccessFactors) للشركات الصغيرة والمتوسطة.
+**NexusHR** is a modern human resource management system, designed as a simple, effective and affordable alternative to complex global systems (Workday, SAP SuccessFactors) for small and medium-sized companies.
 
-الاسم من **Nexus** — نقطة الالتقاء. وهاد بالضبط شغل النظام: بيربط الموظف بقسمه، بحضوره، برصيد إجازاته، بمهامه، بتقييمه، وبراتبه — كل إشي متصل بإشي.
+The name comes from **Nexus**, a meeting point. That is exactly what the system does: it connects each employee to their department, attendance, leave balance, tasks, reviews and salary. Everything is connected to everything else.
 
-النظام بيغطي دورة الموظف الكاملة: من التقديم على الوظيفة، لإدارة الحضور والانصراف، الإجازات والسلف، المهام، تقييم الأداء، الإشعارات الفورية، التقارير القابلة للتصدير، وحتى احتساب الرواتب.
+The system covers the full employee lifecycle: from applying for a job, to attendance tracking, leave and loans, tasks, performance reviews, real-time notifications, exportable reports, and payroll calculation.
 
 | | |
 |---|---|
-| **المستودع** | <https://github.com/Hosamtarde/HRMS> |
-| **الواجهة الخلفية** | NestJS + TypeScript · MySQL · TypeORM Migrations |
-| **عدد الـ Endpoints الحالية** | 96 route |
-| **عدد الجداول / الـ Migrations** | 20 جدول · 22 migration |
-| **عدد شاشات التصميم** | 44 شاشة (4 أدوار + نسخة موبايل + نسخة عربية RTL) |
-| **لغات الواجهة** | إنجليزي (LTR) + عربي (RTL) — كل شاشة فيها مفتاح تبديل |
+| **Repository** | <https://github.com/Hosamtarde/HRMS> |
+| **Backend** | NestJS + TypeScript · MySQL · TypeORM Migrations |
+| **Current endpoints** | 96 routes |
+| **Tables / migrations** | 20 tables · 22 migrations |
+| **Design screens** | 44 screens (4 roles + mobile version + Arabic RTL version) |
+| **UI languages** | English (LTR) + Arabic (RTL), every screen has a language switch |
 
 ---
 
-## 👥 فريق العمل
+## 👥 Team
 
-| الاسم | الرقم الجامعي | الدور |
+| Name | Student ID | Role |
 |---|---|---|
 | **Hosam Tarade** | 231102 | Backend Developer |
 | **Mohammed Tarade** | 231101 | Backend Developer |
 | **Bahaa Zahedah** | 231114 | Backend Developer |
 
-**المشرف:** Dr. Hani Salah
+**Supervisor:** Dr. Hani Salah
 
 ---
 
-## 🖼️ لقطات من الواجهات (UI / UX)
+## 🖼️ UI screenshots (UI / UX)
 
-> كل اللقطات أدناه مأخوذة من ملفات التصميم الفعلية للمشروع، وكل شاشة فيها مفتاح `EN / ع` يقلب اللغة والاتجاه والخط.
+> All screenshots below come from the project's actual design files. Every screen has an `EN / AR` switch that changes the language, direction and font.
 
-### 🔐 تسجيل الدخول
+### 🔐 Login
 
 <div align="center">
 <img src="docs/screenshots/login.png" width="820" alt="Login screen" />
@@ -73,189 +73,189 @@ College of Information Technology and Computer Engineering · Department of IT a
 
 ---
 
-### 🧑‍💼 HR Admin — الصلاحية الكاملة
+### 🧑‍💼 HR Admin: full access
 
 <div align="center">
 <img src="docs/screenshots/dashboard-hr.png" width="860" alt="HR Admin dashboard" />
-<p><em>لوحة التحكم — المؤشرات اليومية، الطلبات المعلّقة، وسجل النشاط</em></p>
+<p><em>Dashboard: daily indicators, pending requests and the activity log</em></p>
 </div>
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/employees.png" alt="Employees list" /><p align="center"><em>إدارة الموظفين</em></p></td>
-<td width="50%"><img src="docs/screenshots/departments.png" alt="Departments" /><p align="center"><em>إدارة الأقسام</em></p></td>
+<td width="50%"><img src="docs/screenshots/employees.png" alt="Employees list" /><p align="center"><em>Employee management</em></p></td>
+<td width="50%"><img src="docs/screenshots/departments.png" alt="Departments" /><p align="center"><em>Department management</em></p></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/employee-profile.png" alt="Employee profile" /><p align="center"><em>ملف الموظف</em></p></td>
-<td><img src="docs/screenshots/attendance.png" alt="Attendance" /><p align="center"><em>الحضور والانصراف</em></p></td>
+<td><img src="docs/screenshots/employee-profile.png" alt="Employee profile" /><p align="center"><em>Employee profile</em></p></td>
+<td><img src="docs/screenshots/attendance.png" alt="Attendance" /><p align="center"><em>Attendance</em></p></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/requests.png" alt="Requests" /><p align="center"><em>الطلبات (إجازة / سلفة / استئذان)</em></p></td>
-<td><img src="docs/screenshots/request-review.png" alt="Request review" /><p align="center"><em>مراجعة طلب والموافقة عليه</em></p></td>
+<td><img src="docs/screenshots/requests.png" alt="Requests" /><p align="center"><em>Requests (leave / loan / permission)</em></p></td>
+<td><img src="docs/screenshots/request-review.png" alt="Request review" /><p align="center"><em>Reviewing and approving a request</em></p></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/leave-types.png" alt="Leave types" /><p align="center"><em>أنواع الإجازات وسياساتها</em></p></td>
-<td><img src="docs/screenshots/leave-balances.png" alt="Leave balances" /><p align="center"><em>أرصدة الإجازات السنوية</em></p></td>
+<td><img src="docs/screenshots/leave-types.png" alt="Leave types" /><p align="center"><em>Leave types and their policies</em></p></td>
+<td><img src="docs/screenshots/leave-balances.png" alt="Leave balances" /><p align="center"><em>Annual leave balances</em></p></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/payroll.png" alt="Payroll" /><p align="center"><em>توليد الرواتب الشهرية</em></p></td>
-<td><img src="docs/screenshots/payslip.png" alt="Payslip" /><p align="center"><em>كشف الراتب التفصيلي</em></p></td>
+<td><img src="docs/screenshots/payroll.png" alt="Payroll" /><p align="center"><em>Monthly payroll generation</em></p></td>
+<td><img src="docs/screenshots/payslip.png" alt="Payslip" /><p align="center"><em>Detailed payslip</em></p></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/loan-repayments.png" alt="Loan repayments" /><p align="center"><em>جدول أقساط السلفة</em></p></td>
-<td><img src="docs/screenshots/recruitment.png" alt="Recruitment" /><p align="center"><em>طلبات التوظيف</em></p></td>
+<td><img src="docs/screenshots/loan-repayments.png" alt="Loan repayments" /><p align="center"><em>Loan installment schedule</em></p></td>
+<td><img src="docs/screenshots/recruitment.png" alt="Recruitment" /><p align="center"><em>Job applications</em></p></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/application-detail.png" alt="Application detail" /><p align="center"><em>تفاصيل طلب التوظيف والسيرة الذاتية</em></p></td>
-<td><img src="docs/screenshots/tasks.png" alt="Tasks" /><p align="center"><em>إدارة المهام</em></p></td>
+<td><img src="docs/screenshots/application-detail.png" alt="Application detail" /><p align="center"><em>Job application details and CV</em></p></td>
+<td><img src="docs/screenshots/tasks.png" alt="Tasks" /><p align="center"><em>Task management</em></p></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/org-chart.webp" alt="Org chart tree view" /><p align="center"><em>الهيكل التنظيمي — عرض الشجرة</em></p></td>
+<td><img src="docs/screenshots/org-chart.webp" alt="Org chart tree view" /><p align="center"><em>Org chart: tree view</em></p></td>
 </tr>
 </table>
 
 ---
 
-### 📈 تقييم الأداء
+### 📈 Performance reviews
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/performance-plan.png" alt="Build an evaluation plan" /><p align="center"><em>بناء خطة تقييم: المعايير وأوزانها ونافذة التسليم</em></p></td>
-<td width="50%"><img src="docs/screenshots/performance-reviews.png" alt="Reviews list" /><p align="center"><em>متابعة التقييمات: مين سلّم ومين لسا</em></p></td>
+<td width="50%"><img src="docs/screenshots/performance-plan.png" alt="Build an evaluation plan" /><p align="center"><em>Building a review plan: criteria, weights and the submission window</em></p></td>
+<td width="50%"><img src="docs/screenshots/performance-reviews.png" alt="Reviews list" /><p align="center"><em>Following reviews: who submitted and who has not yet</em></p></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/screenshots/performance-submit.png" alt="Submit a review" /><p align="center"><em>تعبئة تقييم موظف — المدير يعطي درجة لكل معيار</em></p></td>
+<td colspan="2"><img src="docs/screenshots/performance-submit.png" alt="Submit a review" /><p align="center"><em>Filling in an employee review: the manager scores each criterion</em></p></td>
 </tr>
 </table>
 
 ---
 
-### 👔 Manager — مدير القسم
+### 👔 Manager: department manager
 
 <div align="center">
 <img src="docs/screenshots/dashboard-manager.png" width="860" alt="Manager dashboard" />
-<p><em>لوحة تحكم المدير — ما ينتظر قراره، وحالة فريقه اليوم</em></p>
+<p><em>Manager dashboard: what awaits their decision, and their team's status today</em></p>
 </div>
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/manager-approvals.png" alt="Manager approvals" /><p align="center"><em>الطلبات المنتظرة للموافقة</em></p></td>
-<td width="50%"><img src="docs/screenshots/manager-review.png" alt="Manager review" /><p align="center"><em>قرار على طلب موظف من قسمه</em></p></td>
+<td width="50%"><img src="docs/screenshots/manager-approvals.png" alt="Manager approvals" /><p align="center"><em>Requests awaiting approval</em></p></td>
+<td width="50%"><img src="docs/screenshots/manager-review.png" alt="Manager review" /><p align="center"><em>Deciding on a request from a team member</em></p></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/manager-team.png" alt="Manager team" /><p align="center"><em>فريق القسم</em></p></td>
-<td><img src="docs/screenshots/manager-attendance.png" alt="Manager attendance" /><p align="center"><em>حضور الفريق</em></p></td>
+<td><img src="docs/screenshots/manager-team.png" alt="Manager team" /><p align="center"><em>Department team</em></p></td>
+<td><img src="docs/screenshots/manager-attendance.png" alt="Manager attendance" /><p align="center"><em>Team attendance</em></p></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/screenshots/manager-tasks.png" alt="Manager tasks" /><p align="center"><em>توزيع المهام ومتابعة نسب الإنجاز</em></p></td>
+<td colspan="2"><img src="docs/screenshots/manager-tasks.png" alt="Manager tasks" /><p align="center"><em>Assigning tasks and following completion rates</em></p></td>
 </tr>
 </table>
 
 ---
 
-### 👤 Employee — الخدمة الذاتية للموظف
+### 👤 Employee: self-service
 
 <div align="center">
 <img src="docs/screenshots/dashboard-employee.png" width="860" alt="Employee dashboard" />
-<p><em>لوحة الموظف — تسجيل الحضور، رصيد الإجازات، ومهامه</em></p>
+<p><em>Employee dashboard: check-in, leave balance and their tasks</em></p>
 </div>
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/new-request.png" alt="New request" /><p align="center"><em>تقديم طلب جديد</em></p></td>
-<td width="50%"><img src="docs/screenshots/my-requests.png" alt="My requests" /><p align="center"><em>طلباتي وحالتها</em></p></td>
+<td width="50%"><img src="docs/screenshots/new-request.png" alt="New request" /><p align="center"><em>Submitting a new request</em></p></td>
+<td width="50%"><img src="docs/screenshots/my-requests.png" alt="My requests" /><p align="center"><em>My requests and their status</em></p></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/my-attendance.png" alt="My attendance" /><p align="center"><em>سجل حضوري</em></p></td>
-<td><img src="docs/screenshots/my-leave-balance.png" alt="My leave balance" /><p align="center"><em>رصيد إجازاتي</em></p></td>
+<td><img src="docs/screenshots/my-attendance.png" alt="My attendance" /><p align="center"><em>My attendance record</em></p></td>
+<td><img src="docs/screenshots/my-leave-balance.png" alt="My leave balance" /><p align="center"><em>My leave balance</em></p></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/screenshots/my-payslips.png" alt="My payslips" /><p align="center"><em>كشوف رواتبي</em></p></td>
+<td colspan="2"><img src="docs/screenshots/my-payslips.png" alt="My payslips" /><p align="center"><em>My payslips</em></p></td>
 </tr>
 </table>
 
 ---
 
-### 🌐 Applicant — المتقدّم للوظيفة (بدون تسجيل دخول)
+### 🌐 Applicant: job applicant (no login)
 
 <div align="center">
 <img src="docs/screenshots/careers.png" width="820" alt="Careers page" />
-<p><em>صفحة الوظائف العامة — التقديم ورفع السيرة الذاتية بدون حساب</em></p>
+<p><em>Public careers page: apply and upload a CV without an account</em></p>
 </div>
 
 ---
 
-### 📱 نسخة الموبايل · 🌍 النسخة العربية (RTL)
+### 📱 Mobile version · 🌍 Arabic version (RTL)
 
 <table>
 <tr>
-<td width="25%"><img src="docs/screenshots/mobile-home.png" alt="Mobile home" /><p align="center"><em>الرئيسية — موبايل</em></p></td>
-<td width="25%"><img src="docs/screenshots/mobile-checkin.png" alt="Mobile check-in" /><p align="center"><em>تسجيل الحضور — موبايل</em></p></td>
-<td width="50%"><img src="docs/screenshots/dashboard-hr-rtl.png" alt="Arabic RTL dashboard" /><p align="center"><em>نفس اللوحة بالعربية (RTL)</em></p></td>
+<td width="25%"><img src="docs/screenshots/mobile-home.png" alt="Mobile home" /><p align="center"><em>Home: mobile</em></p></td>
+<td width="25%"><img src="docs/screenshots/mobile-checkin.png" alt="Mobile check-in" /><p align="center"><em>Check-in: mobile</em></p></td>
+<td width="50%"><img src="docs/screenshots/dashboard-hr-rtl.png" alt="Arabic RTL dashboard" /><p align="center"><em>The same dashboard in Arabic (RTL)</em></p></td>
 </tr>
 </table>
 
 ---
 
-### 🎨 نظام التصميم (Design System)
+### 🎨 Design system
 
 <div align="center">
 <img src="docs/screenshots/components.png" width="700" alt="Component library" />
-<p><em>مكتبة المكوّنات: الألوان، الخطوط، الأزرار، الحقول، الجداول، والشارات</em></p>
+<p><em>Component library: colors, fonts, buttons, fields, tables and badges</em></p>
 </div>
 
 ---
 
-### 🔔 الإشعارات و 📊 التقارير
+### 🔔 Notifications and 📊 reports
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/notifications.png" alt="Notifications" /><p align="center"><em>مركز الإشعارات — يصل فوراً بدون تحديث الصفحة</em></p></td>
-<td width="50%"><img src="docs/screenshots/reports.png" alt="Reports" /><p align="center"><em>التقارير — عرض على الشاشة أو تصدير Excel / PDF</em></p></td>
+<td width="50%"><img src="docs/screenshots/notifications.png" alt="Notifications" /><p align="center"><em>Notification center: arrives instantly without reloading the page</em></p></td>
+<td width="50%"><img src="docs/screenshots/reports.png" alt="Reports" /><p align="center"><em>Reports: on screen or exported to Excel / PDF</em></p></td>
 </tr>
 </table>
 
 ---
 
-## 🏗️ التقنيات المستخدمة (Tech Stack)
+## 🏗️ Tech stack
 
-| الطبقة | التقنية |
+| Layer | Technology |
 |---|---|
 | **Backend** | NestJS + TypeScript |
 | **Database** | MySQL + TypeORM (Migrations) |
 | **Authentication** | JWT (Access + Refresh Tokens) |
 | **Authorization** | Role-Based Access Control (RBAC) |
 | **API Documentation** | Swagger / OpenAPI |
-| **Real-time** | Socket.IO Gateway (WebSocket) — دفع الإشعارات لحظياً |
-| **Events** | EventEmitter2 — فصل الموديولات عن بعضها |
-| **Email** | Nodemailer + Handlebars (قوالب عربية RTL) |
-| **Exports** | ExcelJS (XLSX) · Puppeteer (PDF بالعربية) |
+| **Real-time** | Socket.IO Gateway (WebSocket): pushes notifications instantly |
+| **Events** | EventEmitter2: decouples the modules from each other |
+| **Email** | Nodemailer + Handlebars templates |
+| **Exports** | ExcelJS (XLSX) · Puppeteer (PDF) |
 | **File Uploads** | Multer (CV uploads with type/size validation) |
 | **Security** | Helmet, Rate Limiting (Throttler) |
 | **Containerization** | Docker + Docker Compose |
 | **API Testing** | Postman |
-| **Frontend** *(مخطط له)* | ReactJS + Bootstrap |
+| **Frontend** *(planned)* | ReactJS + Bootstrap |
 
 ---
 
-## 👤 أدوار المستخدمين
+## 👤 User roles
 
-النظام بيدعم 4 أدوار بصلاحيات متدرجة:
+The system supports 4 roles with increasing permissions:
 
 ```
 Applicant  →  Employee  →  Manager  →  HR Admin
 ```
 
-| الدور | الصلاحيات |
+| Role | Permissions |
 |---|---|
-| **Applicant** | يقدّم على وظائف ويتابع حالة طلبه — بدون تسجيل دخول |
-| **Employee** | بياناته الشخصية، الحضور والانصراف، تقديم الطلبات، رصيد إجازاته، كشوف رواتبه، مهامه، نتائج تقييمه، وإشعاراته |
-| **Manager** | كل صلاحيات Employee + الموافقة/الرفض على طلبات موظفيه، متابعة حضور الفريق، إدارة المهام، تقييم أداء موظفي قسمه، وتقارير **قسمه فقط** |
-| **HR Admin** | صلاحية كاملة: الموظفون، الأقسام، أنواع الإجازات والأرصدة، الرواتب، التوظيف، خطط التقييم، الأدوار، وكل التقارير |
+| **Applicant** | Applies for jobs and follows the application status, without logging in |
+| **Employee** | Personal data, attendance, submitting requests, leave balance, payslips, tasks, review results and notifications |
+| **Manager** | Everything an Employee can do + approving/rejecting their team's requests, following team attendance, managing tasks, reviewing the performance of their department's employees, and reports for **their own department only** |
+| **HR Admin** | Full access: employees, departments, leave types and balances, payroll, recruitment, review plans, roles, and all reports |
 
 ---
 
-## 🗄️ تصميم قاعدة البيانات (ERD)
+## 🗄️ Database design (ERD)
 
 <div align="center">
 <img src="docs/screenshots/erd.png" width="600" alt="Database ERD" />
@@ -263,67 +263,67 @@ Applicant  →  Employee  →  Manager  →  HR Admin
 
 ---
 
-## 📦 الموديولات (حسب خطة العمل)
+## 📦 Modules (following the work plan)
 
-| # | الموديول | الحالة | أهم ما فيه |
+| # | Module | Status | Highlights |
 |---|---|---|---|
 | 0 | **Setup** | ✅ | NestJS, MySQL, TypeORM, Docker, Auth Base |
-| 1 | **Authentication & Users** | ✅ | JWT + Refresh Tokens، Guards، Roles، Rate Limiting |
-| 2 | **Department Management** | ✅ | CRUD + ربط مدير لكل قسم |
-| 3 | **Attendance Management** | ✅ | Check-in/out، حساب ساعات العمل تلقائياً، منع التكرار اليومي |
-| 4 | **Employee Management** | ✅ | إنشاء موظف (User + Profile) بـ Transaction واحدة، Soft Delete |
-| 5 | **Requests** | ✅ | جدول موحّد (Leave/Loan/Permission/Custom) + مراجعة + حذف الطلب المعلّق |
-| 5.1 | **Leave Types & Balances** | ✅ | سياسات الإجازات، احتساب الرصيد السنوي، خصم تلقائي عند الموافقة |
-| 5.2 | **Loan Repayments** | ✅ | توليد جدول أقساط تلقائي لحظة الموافقة على السلفة |
-| 6 | **Recruitment** | ✅ | تقديم عام بدون تسجيل + رفع CV مع تحقق من النوع والحجم |
-| 7 | **Task Management** | ✅ | علاقة Many-to-Many، تعيين متعدد، نسبة إنجاز لكل موظف |
-| 8 | **Payroll Management** | ✅ | راتب صافٍ تلقائي من 4 مصادر خصم مربوطة بـ 3 موديولات |
-| 9 | **Performance Evaluation** | ✅ | 5 جداول، خطط بمعايير وأوزان مجموعها 100، نسبة نهائية موزونة |
-| 10 | **Notifications** | ✅ | 13 حدث من 8 موديولات، دفع فوري بـ WebSocket، وإيميل عربي RTL |
-| 11 | **Reports & Analytics** | ✅ | 7 تقارير، كل واحد بـ JSON / Excel / PDF من نفس الـ Endpoint |
-| 12 | **RBAC — مراجعة نهائية** | ✅ | نطاق المدير من الشجرة، تدوير التوكنات، تحصين رفع الملفات، إقفال Swagger بالإنتاج |
-| 13 | **Org Chart** | ✅ | عمود `reports_to`، استعلامات تكرارية، منع الدورات، جذر واحد، عرض شجرة وقائمة |
-| 14 | **Data Integrity** | ⏳ | قيود فريدة، أقفال، فهارس، توحيد التواريخ |
-| 15 | **Training Recommendations** | 📋 مخطط | اقتراح دورات من فجوات التقييم |
-| 16 | **Chatbot** | 📋 مخطط | مساعد محادثة فوق الراوتات الموجودة بصلاحية المستخدم |
+| 1 | **Authentication & Users** | ✅ | JWT + Refresh Tokens, Guards, Roles, Rate Limiting |
+| 2 | **Department Management** | ✅ | CRUD + a manager linked to each department |
+| 3 | **Attendance Management** | ✅ | Check-in/out, automatic working hours, no duplicate day |
+| 4 | **Employee Management** | ✅ | Creating an employee (User + Profile) in one transaction, Soft Delete |
+| 5 | **Requests** | ✅ | One unified table (Leave/Loan/Permission/Custom) + review + deleting a pending request |
+| 5.1 | **Leave Types & Balances** | ✅ | Leave policies, annual balance calculation, automatic deduction on approval |
+| 5.2 | **Loan Repayments** | ✅ | Automatic installment schedule as soon as a loan is approved |
+| 6 | **Recruitment** | ✅ | Public application without an account + CV upload with type and size checks |
+| 7 | **Task Management** | ✅ | Many-to-Many relation, multiple assignees, completion rate per employee |
+| 8 | **Payroll Management** | ✅ | Automatic net salary from 4 deduction sources linked to 3 modules |
+| 9 | **Performance Evaluation** | ✅ | 5 tables, plans with criteria whose weights add up to 100, weighted final percentage |
+| 10 | **Notifications** | ✅ | 13 events from 8 modules, instant push over WebSocket, and email |
+| 11 | **Reports & Analytics** | ✅ | 7 reports, each as JSON / Excel / PDF from the same endpoint |
+| 12 | **RBAC: final review** | ✅ | Manager scope from the tree, token rotation, hardened file uploads, Swagger locked in production |
+| 13 | **Org Chart** | ✅ | `reports_to` column, recursive queries, cycle prevention, a single root, tree and list views |
+| 14 | **Data Integrity** | ⏳ | Unique constraints, locks, indexes, consistent dates |
+| 15 | **Training Recommendations** | 📋 Planned | Suggest courses from review gaps |
+| 16 | **Chatbot** | 📋 Planned | A chat assistant on top of the existing routes, with the user's permissions |
 
 ---
 
-## 🧮 أهم القواعد المنطقية في النظام
+## 🧮 Key business rules
 
-هاي القواعد هي جوهر النظام، ومش مجرد CRUD:
+These rules are the core of the system, not just CRUD:
 
-### 1️⃣ الغياب لا يُخزَّن — يُستنتج
+### 1️⃣ Absence is not stored, it is derived
 
-جدول `attendance_records` ما بيحتوي صف إلا لما الموظف يسجّل حضور فعلاً. يعني **الغياب ما إله سجل**. عشان هيك موديول الرواتب بيحسبه حساب:
+The `attendance_records` table only has a row when the employee actually checks in. That means **an absence has no record**. So the payroll module computes it:
 
 ```
-لكل يوم في الشهر:
-   ❌ تجاهل إذا كان عطلة أسبوعية (جمعة / سبت)
-   ❌ تجاهل إذا كان قبل تاريخ تعيين الموظف  (hire_date)
-   ❌ تجاهل إذا كان بعد تاريخ اليوم           (شهر لسا ما خلص)
-   ❌ تجاهل إذا في سجل حضور لهذا اليوم
-   ❌ تجاهل إذا في إجازة موافق عليها تغطي هذا اليوم
-   ✅ غير هيك → يوم غياب
+For each day of the month:
+   ❌ skip it if it is a weekend day (Friday / Saturday)
+   ❌ skip it if it is before the employee's hire date  (hire_date)
+   ❌ skip it if it is after today                    (the month is not over yet)
+   ❌ skip it if there is an attendance record for that day
+   ❌ skip it if an approved leave covers that day
+   ✅ otherwise → an absent day
 ```
 
-> **ملاحظة مهمة:** الإجازة المحتسبة هنا بتشمل **كل أنواع الدفع** (مدفوعة / نص مدفوعة / غير مدفوعة) — لأنه لو استثنينا المدفوعة، رح تنخصم مرتين: مرة كإجازة ومرة كغياب.
+> **Important:** the leave counted here includes **every payment type** (paid / half-paid / unpaid). If paid leave were excluded, it would be deducted twice: once as leave and once as absence.
 
-### 2️⃣ الراتب الصافي = الأساسي + البدلات − أربعة مصادر خصم
+### 2️⃣ Net salary = basic + allowances − four deduction sources
 
 ```
 net_salary = basic_salary + bonuses
-           − ( قسط السلفة الشهري
-             + خصم الإجازات غير المدفوعة
-             + خصم الإجازات نصف المدفوعة
-             + خصم أيام الغياب )
+           − ( monthly loan installment
+             + unpaid leave deduction
+             + half-paid leave deduction
+             + absent days deduction )
 ```
 
-التقريب بيصير **مرة واحدة** على مجموع الخصومات، مش على كل بند لحاله، تفادياً لفروقات الأعشار.
+Rounding happens **once**, on the total of the deductions, not on each item, to avoid decimal differences.
 
-### 3️⃣ جدول أقساط السلفة يتولّد تلقائياً — ولا أحد يكتبه بيده
+### 3️⃣ The loan installment schedule is generated automatically, nobody types it
 
-لما مدير أو HR Admin يوافق على طلب سلفة عبر `PUT /requests/:id/review`، بنفس الـ **Transaction** بيتولّد جدول الأقساط كاملاً:
+When a manager or HR Admin approves a loan request through `PUT /requests/:id/review`, the full installment schedule is generated in the same **transaction**:
 
 ```typescript
 if (dto.status === RequestStatus.APPROVED && request.request_type === RequestType.LOAN) {
@@ -331,109 +331,109 @@ if (dto.status === RequestStatus.APPROVED && request.request_type === RequestTyp
 }
 ```
 
-جدول `loan_repayments` **للقراءة فقط** — فش POST ولا PUT ولا DELETE. والأقساط لاحقاً **تُستهلك** (مش تُنشأ) من `POST /payroll/generate`.
+The `loan_repayments` table is **read-only**: no POST, PUT or DELETE. The installments are later **consumed** (not created) by `POST /payroll/generate`.
 
-### 4️⃣ رصيد الإجازة يُحجز قبل الموافقة، ويُخصم بعدها
+### 4️⃣ The leave balance is checked before approval and deducted after it
 
-عند تقديم طلب إجازة بيتم التحقق من الرصيد المتاح فوراً:
+When a leave request is submitted, the available balance is checked immediately:
 
 ```
 400 Insufficient balance. Requested 40 days, available 14.
 ```
 
-وبعد الموافقة بينتقل من `available_days` إلى `used_days` — ضمن Transaction مع قفل (`pessimistic_write`) يمنع الموافقة المتزامنة على طلبين لنفس الموظف.
+After approval the days move from `available_days` to `used_days`, inside a transaction with a lock (`pessimistic_write`) that prevents two requests of the same employee from being approved at the same time.
 
-### 5️⃣ معايير التقييم تُثبَّت مع الخطة، لا مع النظام
+### 5️⃣ Review criteria are fixed with the plan, not with the system
 
-المعايير **ما بتنكتب بالكود** — الـ HR بيحددها. وبتنتمي لـ **خطة تقييم** مش للنظام عامةً، عشان لو عدّل المعايير بعد ربع سنة، نتائج الربع الماضي تضل مفهومة.
+The criteria are **not written in the code**: HR defines them. They belong to a **review plan**, not to the system as a whole, so that if HR changes the criteria after a quarter, the previous quarter's results still make sense.
 
 ```
 final_percentage = Σ ( score ÷ max_score × weight )
 ```
 
-مثال على خطة بتلات معايير (`max_score = 5` لكل واحد):
+Example of a plan with three criteria (`max_score = 5` for each):
 
-| المعيار | الوزن | الدرجة | الحساب | الناتج |
+| Criterion | Weight | Score | Calculation | Result |
 |---|---|---|---|---|
-| جودة العمل | 40 | 4 / 5 | 4 ÷ 5 × 40 | 32.00 |
-| التعاون | 30 | 5 / 5 | 5 ÷ 5 × 30 | 30.00 |
-| الالتزام بالمواعيد | 30 | 3 / 5 | 3 ÷ 5 × 30 | 18.00 |
-| **المجموع** | **100** | — | — | **80.00** |
+| Work quality | 40 | 4 / 5 | 4 ÷ 5 × 40 | 32.00 |
+| Teamwork | 30 | 5 / 5 | 5 ÷ 5 × 30 | 30.00 |
+| Punctuality | 30 | 3 / 5 | 3 ÷ 5 × 30 | 18.00 |
+| **Total** | **100** | — | — | **80.00** |
 
-بنخزّن الاتنين: الدرجة الخام (12 من 15) للمراجعة، والنسبة الموزونة (80.00) للمقارنة بين الموظفين.
+Both are stored: the raw score (12 of 15) for auditing, and the weighted percentage (80.00) to compare employees.
 
-**دورة حياة الخطة:** `draft` → `active` → `closed`
+**Plan lifecycle:** `draft` → `active` → `closed`
 
-- **`draft`** — الـ HR لسا بيبني. تعديل وحذف مسموح. ولا ورقة تقييم موجودة
-- **`active`** — المعايير تجمّدت، وانولدت ورقة `pending` لكل موظف بالنطاق
-- **`closed`** — سجل للقراءة فقط
+- **`draft`**: HR is still building it. Editing and deleting are allowed. No review sheet exists yet
+- **`active`**: the criteria are frozen, and a `pending` sheet is created for every employee in scope
+- **`closed`**: a read-only record
 
-**فحص الأوزان بيصير عند التفعيل، مش عند الحفظ** — عشان الـ HR يقدر يحفظ مسودة ناقصة ويكمّلها بكرا. والمقارنة بتصير بالمئات:
+**The weights are checked on activation, not on save**, so HR can save an incomplete draft and finish it the next day. The comparison is done in hundredths:
 
 ```typescript
 if (Math.round(total * 100) !== TOTAL_WEIGHT * 100)
 ```
 
-لأنه الـ `decimal` بيرجع من TypeORM كنص، ولأنه `33.33 + 33.33 + 33.34` ما بتساوي `100` بالضبط بالفاصلة العائمة.
+because a `decimal` comes back from TypeORM as a string, and because `33.33 + 33.33 + 33.34` is not exactly `100` in floating point.
 
-### 6️⃣ المدير يُقيَّم، لكن ليس بيده
+### 6️⃣ A manager is reviewed, but not by themself
 
-المدير بينولدله ورقة تقييم زي أي موظف — بس **الـ HR هو الي بيعبّيها**:
+A manager gets a review sheet like any employee, but **HR fills it in**:
 
 ```
-إذا كان المُقيَّم هو مدير القسم  →  المُقيِّم لازم يكون HR Admin
-غير هيك                        →  المُقيِّم لازم يكون مدير قسم الموظف
+If the reviewed person is the department manager  →  the reviewer must be an HR Admin
+Otherwise                                         →  the reviewer must be the employee's department manager
 ```
 
-والمقارنة بتصير مع `departments.manager_id` مش مع "قسم المدير" — عشان لو كان في مدير سابق لسا موظف بالقسم، ما يقدر يقيّم.
+The comparison uses `departments.manager_id`, not "the manager's department", so a former manager who is still an employee of the department cannot review.
 
-### 7️⃣ التسليم باتجاه واحد
+### 7️⃣ Submission goes one way
 
-بعد ما المدير يسلّم، ما بيقدر يعدّل. **الـ HR وحده** بيقدر يعيد الفتح عبر `PATCH /performance/reviews/:id/reopen` — والي بيصير وقتها:
+Once the manager submits, they cannot edit. **Only HR** can reopen through `PATCH /performance/reviews/:id/reopen`, and then:
 
-- الحالة بترجع `pending` والنتيجة المحسوبة بتنمسح
-- **بس الدرجات بتضل معبّاية** — المدير بيصلّح الغلط بدل ما يعيد تعبئة كل المعايير
-- ومرفوض لو الخطة `closed` أو النافذة سكّرت
+- the status goes back to `pending` and the computed result is cleared
+- **but the scores stay filled in**: the manager fixes the mistake instead of filling in every criterion again
+- it is refused if the plan is `closed` or the window has ended
 
-تقييم بيتعدّل متى ما بدّه المدير ما إله قيمة.
+A review the manager can change whenever they like has no value.
 
-### 8️⃣ التحقق من الملكية قبل التحقق من الحالة
+### 8️⃣ Ownership is checked before the status
 
-عند حذف طلب أو تسليم تقييم، الترتيب مقصود: الكود بيفحص **الصلاحية أولاً** ثم الحالة — لأنه العكس بيسرّب معلومة عن وجود وحالة سجل شخص تاني عبر رسالة الخطأ.
+When a request is deleted or a review is submitted, the order is deliberate: the code checks **permission first**, then the status, because the opposite would leak through the error message whether another person's record exists and what state it is in.
 
-### 9️⃣ الموديولات لا تعرف بوجود الإشعارات
+### 9️⃣ The modules do not know that notifications exist
 
-موديول الطلبات ما بيستورد موديول الإشعارات، ولا موديول المهام، ولا الرواتب. كل واحد **بيطلق حدث** وبس:
+The requests module does not import the notifications module, and neither do tasks or payroll. Each one just **emits an event**:
 
 ```typescript
 this.eventEmitter.emit(NOTIFICATION_EVENTS.REQUEST_REVIEWED, { ... });
 ```
 
-وموديول الإشعارات بيسمع. النتيجة إنه تقدر تلغي الإشعارات كلها من النظام بدون ما تلمس سطر واحد من منطق الأعمال.
+The notifications module listens. As a result, notifications could be removed from the system entirely without touching a single line of business logic.
 
-**قاعدتان غير قابلتين للكسر:**
+**Two rules that must never be broken:**
 
-**الإطلاق بعد الـ Commit، مش جوّاه.** لو أطلقنا الحدث جوّا الـ Transaction وبعدها صار خطأ ورجعت (rollback) — الموافقة بتتلغى، بس الموظف لحقه وصله إشعار عن قرار ما صار.
+**Emit after the commit, not inside it.** If the event were emitted inside the transaction and an error then caused a rollback, the approval would be cancelled, but the employee would already have been notified about a decision that never happened.
 
-**كل Listener بيبلع أخطاءه.** فشل الإشعار ممنوع يفشّل العملية الي سبّبته. موظف ما بيستاهل يفشل طلبه لأن سيرفر الإيميل كان نايم.
+**Every listener swallows its own errors.** A failed notification must never fail the operation that caused it. An employee's request should not fail because the mail server was down.
 
-### 🔟 الإشعار يصل بدون تحديث الصفحة
+### 🔟 A notification arrives without reloading the page
 
-الـ `NotificationsGateway` بتتحقق من الـ JWT **عند الاتصال** — لأن الـ WebSocket ما فيه headers مع كل رسالة زي الـ HTTP. وبعد التحقق بتدخّل الاتصال **غرفة** اسمها رقم المستخدم:
+`NotificationsGateway` verifies the JWT **when the connection opens**, because a WebSocket does not carry headers with each message like HTTP does. After that it puts the connection into a **room** named after the user id:
 
 ```
 user:5
 ```
 
-فلو الموظف فاتح النظام من لابتوب وموبايل بنفس الوقت، التنتين بنفس الغرفة والتنتين بيستقبلوا — بدون أي كود إضافي. البديل (حفظ `Map<userId, socket>` يدوياً) بيخلي كل اتصال جديد يلغي الي قبله.
+So if an employee has the system open on a laptop and a phone at the same time, both are in the same room and both receive it, without any extra code. The alternative (keeping a `Map<userId, socket>` by hand) would make each new connection replace the previous one.
 
-**والإيميل لأربعة أحداث بس**، مش للأربعتعش. لو كل إشي بيبعت إيميل، الموظف بيوقف يقرا إيميلاتنا بعد أسبوع.
+**Email is sent for four events only**, not all fourteen. If everything sent an email, employees would stop reading our emails within a week.
 
-> **وسبب وجود الإيميل أصلاً هو المتقدّم للوظيفة:** عمود `notifications.user_id` مفتاح إجباري على جدول `users`، والمتقدّم **ما إله حساب**. فالإشعار الداخلي مستحيل له تقنياً، والإيميل هو القناة الوحيدة الي بتوصله.
+> **The reason email exists at all is the job applicant:** `notifications.user_id` is a required foreign key to `users`, and an applicant **has no account**. An in-app notification is technically impossible for them, so email is the only channel that reaches them.
 
-### 1️⃣1️⃣ تقرير واحد، ثلاث صيغ
+### 1️⃣1️⃣ One report, three formats
 
-كل تقرير بيرجّع **نفس البنية**: أعمدة وصفوف وملخّص. وإنترسبتور بيقرأ `?format=` وبيسلّم النتيجة لمصدّر Excel أو PDF:
+Every report returns **the same structure**: columns, rows and a summary. An interceptor reads `?format=` and hands the result to the Excel or PDF exporter:
 
 ```
 GET /reports/attendance?from=2026-09-01&to=2026-10-25            → JSON
@@ -441,31 +441,31 @@ GET /reports/attendance?from=2026-09-01&to=2026-10-25&format=excel → XLSX
 GET /reports/attendance?from=2026-09-01&to=2026-10-25&format=pdf   → PDF
 ```
 
-الخدمة **ما بتعرف** أي صيغة انطلبت، والمصدّر **ما بيعرف** من وين إجت الأرقام. فالاستعلام مكتوب مرة وحدة، والتقرير الثامن بياخد التلات صيغ مجاناً.
+The service **does not know** which format was requested, and the exporter **does not know** where the numbers came from. So the query is written once, and an eighth report gets all three formats for free.
 
-**ولا جدول جديد بكامل الموديول.** أي تقرير بيحتاج جدول معناه إنه في نقص بموديول سابق، مش إنه التقارير بدها تخزين خاص فيها.
+**No new table in the whole module.** A report that needs its own table means an earlier module is missing something, not that reports need their own storage.
 
-**ليش الـ PDF عبر متصفح:** مكتبات الـ PDF العادية بتكتب الحروف العربية **منفصلة ومعكوسة**، لأن العربي بده تشكيل حروف واتجاه — وهاد شغل محرك طباعة كامل. Chrome بيعمله أصلاً، فبنولّد HTML وبنطبعه. متصفح واحد بيتشغّل عند أول طلب وبيضل، وصفحة جديدة لكل تقرير.
+**Why the PDF goes through a browser:** ordinary PDF libraries write Arabic letters **disconnected and reversed**, because Arabic needs letter shaping and direction, which is the job of a full layout engine. Chrome already does it, so we generate HTML and print it. One browser starts on the first request and stays up, with a new page for each report.
 
-### 1️⃣2️⃣ النطاق يُحسب مرة واحدة، لا سبع مرات
+### 1️⃣2️⃣ The scope is computed once, not seven times
 
-`ReportScopeGuard` بتحدد — **قبل** ما يشتغل أي تقرير — أي أقسام مسموح للمستخدم يشوفها، ومن `departments.manager_id` مش من قسم المستخدم نفسه:
+`ReportScopeGuard` decides, **before** any report runs, which departments the user may see, using `departments.manager_id` and not the user's own department:
 
-| المستخدم | النطاق |
+| User | Scope |
 |---|---|
-| HR Admin | كل الأقسام |
-| Manager | الأقسام الي هو مديرها فعلياً |
-| Manager طلب قسم مش إله | `403` صريح — مش استبدال صامت بقسمه |
+| HR Admin | All departments |
+| Manager | The departments they actually manage |
+| Manager asking for a department that is not theirs | An explicit `403`, not a silent switch to their own department |
 
-ولو خلّينا كل تقرير يحسب النطاق لحاله، بيصير نفس المنطق مكرر سبع مرات — وبيوم تضيف التقرير التامن وتنسى، بتفتح ثغرة بدون ما تنتبه.
+If every report computed its own scope, the same logic would be repeated seven times, and the day an eighth report is added and someone forgets it, a hole opens without anyone noticing.
 
-**واستثناءان مقصودان:** تقرير **الرواتب** للـ HR فقط (الراتب معلومة شخصية مش تشغيلية)، وتقرير **التوظيف** للـ HR فقط (المتقدّم ما إله قسم، فالنطاق بلا معنى عليه).
+**Two deliberate exceptions:** the **payroll** report is HR only (salary is personal, not operational information), and the **recruitment** report is HR only (an applicant has no department, so a scope means nothing for it).
 
-### 1️⃣3️⃣ الهيكل التنظيمي هو مصدر الصلاحيات، لا شاشة عرض
+### 1️⃣3️⃣ The org chart is the source of permissions, not just a screen
 
-قبل هالموديول كان النظام يعرف **مدير القسم** بس. وهاد سؤال مختلف عن **مدير هذا الموظف** — وكل صلاحية بالنظام مبنية على الثاني.
+Before this module the system only knew the **department manager**. That is a different question from **this employee's manager**, and every permission in the system is built on the second one.
 
-عمود واحد `employee_profiles.reports_to` بيشير على `users(user_id)`، ومنه بنبني الشجرة كاملة باستعلام تكراري:
+A single column, `employee_profiles.reports_to`, points to `users(user_id)`, and the whole tree is built from it with a recursive query:
 
 ```sql
 WITH RECURSIVE subtree AS (
@@ -476,124 +476,124 @@ WITH RECURSIVE subtree AS (
 )
 ```
 
-**وأربع قواعد محروسة بالكود:**
+**Four rules enforced in code:**
 
-- **منع الدورات** — الفحص بيصير ضد **شجرة الموظف كاملة** مش ضد مديره المباشر. فحص واحد بيغطي «مدير حاله» والحلقات الطويلة مع بعض
-- **جذر واحد** — ممنوع تنقسم المنشأة لشجرتين منفصلتين
-- **قفل تشاؤمي** عند تعديل المدير، فما بيصير تعديلان متزامنان يبنوا شجرة مكسورة
-- **حد عمق 10** على كل استعلام تكراري — حزام أمان لو دخلت دورة بالبيانات رغم كل إشي
+- **No cycles**: the check runs against **the employee's whole subtree**, not just their direct manager. One check covers "their own manager" and long loops together
+- **A single root**: the organization cannot split into two separate trees
+- **A pessimistic lock** when the manager changes, so two concurrent changes cannot build a broken tree
+- **A depth limit of 10** on every recursive query: a safety net if a cycle ever gets into the data despite everything
 
-و`departments.manager_id` ضلّ موجود، بس **للعرض بس** — الصلاحيات كلها انتقلت لـ `reports_to`.
+`departments.manager_id` is still there, but **for display only**: all permissions moved to `reports_to`.
 
-### 1️⃣4️⃣ الدور لا يكفي — لازم السؤال الصح
+### 1️⃣4️⃣ The role is not enough: ask the right question
 
-قبل الهيكل، أقوى فحص كان ممكن نكتبه هو «هل دوره مدير؟». والنتيجة إنه **أي مدير كان بيقدر يوافق على أي طلب بالشركة**، ويشوف حضور كل الموظفين، ويفتح سجل أي حدا.
+Before the org chart, the strongest check we could write was "is their role manager?". As a result **any manager could approve any request in the company**, see everyone's attendance, and open anyone's record.
 
-هلأ كل هدول بيسألوا السؤال الصح:
+Now all of these ask the right question:
 
 ```typescript
 const inScope = await this.orgChartService.isInSubtree(reviewerId, request.user_id);
 ```
 
-**والـ HR مستثنى** لأنه جذر الشجرة — كل الموظفين داخل شجرته أصلاً، والاستثناء الصريح بيحمي الحالة لو تعيّن HR ثاني مش هو الجذر.
+**HR is exempt** because HR is the root of the tree: every employee is already inside its subtree, and the explicit exemption covers the case where a second HR user who is not the root is added.
 
-### 1️⃣5️⃣ التوكن يُدوَّر، وإعادة استخدامه إشارة سرقة
+### 1️⃣5️⃣ Tokens are rotated, and reusing one is a sign of theft
 
-الـ Refresh Token بينحفظ **كـ hash** بجدول `refresh_tokens`، مش كنص. ولو تسرّبت قاعدة البيانات، اللي فيها ما بينفع يسجّل دخول.
+The refresh token is stored **as a hash** in the `refresh_tokens` table, not as plain text. If the database leaks, what is in it cannot be used to log in.
 
-وكل عملية تجديد بتلغي التوكن المستعمَل وبتصدر واحد جديد. فلو حدا سرق توكن واستعمله، وبعدها صاحبه الأصلي استعمله — إحنا بنشوف **توكن ملغي بينستعمل**، وهاي علامة سرقة، فبنلغي **كل** توكنات المستخدم ونجبره يسجل دخول من جديد.
+Every refresh revokes the used token and issues a new one. So if someone steals a token and uses it, and the real owner then uses it too, we see **a revoked token being used**. That is a sign of theft, so we revoke **all** of the user's tokens and force them to log in again.
 
-و`POST /auth/logout` صار **يلغي فعلاً** بدل ما يرجع رسالة ويترك التوكن صالح أسبوع كامل.
+`POST /auth/logout` now **really revokes** instead of returning a message and leaving the token valid for a whole week.
 
-### 1️⃣6️⃣ امتداد الملف ونوعه كلاهما يُكتب من المتصفح
+### 1️⃣6️⃣ The file extension and type are both written by the browser
 
-فلتر رفع السيرة الذاتية كان بيقبل الملف إذا نجح **أي** من الشرطين — فملف تنفيذي اسمه `cv.pdf` كان بيمرّ.
+The CV upload filter used to accept the file if **either** condition passed, so an executable named `cv.pdf` got through.
 
-التصحيح بتلات طبقات:
+The fix has three layers:
 
-1. الشرطان **الاثنان** لازم ينجحوا
-2. بعد الحفظ، بنقرأ **أول خمس بايتات** من الملف الحقيقي — كل PDF بيبدأ بـ `%PDF-`. غير هيك بنحذفه ونرد `400`
-3. الاسم المخزَّن `randomUUID()` مش `Date.now()` — فما في دهس بين رفعتين بنفس الملي ثانية، ولا تخمين لأسماء ملفات الزملاء
-
----
+1. **Both** conditions must pass
+2. After saving, we read **the first five bytes** of the actual file: every PDF starts with `%PDF-`. Otherwise we delete it and answer `400`
+3. The stored name is `randomUUID()`, not `Date.now()`, so two uploads in the same millisecond cannot overwrite each other, and colleagues' file names cannot be guessed
 
 ---
 
-## 🛡️ ممارسات الجودة والأمان (Best Practices)
+---
 
-| الميزة | الوصف |
+## 🛡️ Quality and security practices
+
+| Feature | Description |
 |---|---|
-| **TypeORM Migrations** | تتبع تغييرات قاعدة البيانات بملفات مرقّمة بدل الاعتماد على `synchronize` التلقائي |
-| **Global Exception Filter** | كل الأخطاء ترجع بشكل موحّد: `statusCode`, `message`, `path`, `timestamp` — والأخطاء غير المتوقعة (500) بتسجّل stack كامل باللوج |
-| **Event-Driven Architecture** | الموديولات بتطلق أحداث ولا تعرف مين بيسمعها — الإشعارات مفصولة تماماً عن منطق الأعمال |
-| **WebSocket Authentication** | التحقق من الـ JWT عند الاتصال، وكل مستخدم بغرفة خاصة — ما حدا بيسمع إشعارات غيره |
-| **Graceful Degradation** | فشل الإشعار أو الإيميل أو الدفع اللحظي ما بيفشّل العملية الأصلية أبداً |
-| **Global Validation Pipe** | تحقق تلقائي وصارم من كل البيانات الواردة عبر DTOs مع `forbidNonWhitelisted` |
-| **Nested Validation** | المصفوفات المتداخلة (معايير الخطة، درجات التقييم) محمية بـ `@ValidateNested` + `@Type` معاً |
-| **Response Interceptor** | كل الردود الناجحة موحّدة الشكل: `{ success, data, timestamp }` |
-| **Swagger / OpenAPI** | توثيق تفاعلي كامل لكل الـ Endpoints |
-| **Helmet** | رؤوس أمان HTTP قياسية لحماية من الهجمات الشائعة |
-| **Rate Limiting** | حد عام 10 طلبات/دقيقة، وحد أشد (5 طلبات/دقيقة) على `/auth/login` لمنع Brute Force |
-| **RBAC** | حماية كل Endpoint حساس بالدور المناسب عبر `@Roles()` + `RolesGuard` |
-| **Transactional Operations** | العمليات الحساسة (إنشاء موظف، موافقة على سلفة، تفعيل خطة، تسليم تقييم) ضمن Transaction |
-| **Pessimistic Locking** | قفل على رصيد الإجازة وعلى الخطة والتقييم، لمنع التفعيل أو التسليم المزدوج |
-| **Database-level Constraints** | `UNIQUE(plan_id, reviewed_user_id)` و Composite PK — القواعد محروسة من قاعدة البيانات مش من الكود وحده |
-| **Composite Indexes** | إندكسات مركّبة على استعلامات القوائم المتكررة بدل Full Table Scan |
-| **Soft Delete** | تعطيل الحسابات والفئات بدل الحذف الفعلي، للحفاظ على البيانات التاريخية المرتبطة |
-| **Ownership-based Filtering** | كل مستخدم يشوف بياناته الخاصة بس (ما لم يكن Manager/HR Admin) |
-| **Cross-Module Integration** | Payroll يقرأ من Employees و Requests و Attendance لحساب الراتب الصافي تلقائياً |
-| **Centralized Enums** | كل الـ enums في ملف واحد `common/enums/enums.ts` — مصدر واحد للحقيقة |
-| **Aggregation in SQL** | التقارير بتحسب بـ `SUM` و `GROUP BY` بالداتابيز، مش بتجيب آلاف الصفوف للذاكرة |
-| **Parallel Queries** | لوحة المؤشرات بتشغّل 5 استعلامات بـ `Promise.all` بدل JOIN واحد بيولّد ضرب ديكارتي |
-| **Scope Guard** | نطاق الرؤية يُحسب مرة واحدة قبل التقرير، فما ينتسى على تقرير جديد |
-| **Subtree-based Scoping** | نطاق المدير محسوب من شجرة `reports_to`، فقائد فريق داخل قسم إله نطاق صحيح مش فاضي |
-| **Refresh Token Rotation** | تدوير عند كل تجديد، وكشف إعادة الاستخدام بيلغي كل توكنات المستخدم |
-| **Hashed Token Storage** | التوكنات محفوظة SHA-256 — تسريب قاعدة البيانات ما بيعطي جلسات صالحة |
-| **Magic-byte Validation** | التحقق من توقيع الملف الحقيقي لا من الامتداد والـ mimetype اللي بيكتبهم المتصفح |
-| **Randomized File Names** | أسماء الملفات المرفوعة `randomUUID()` — لا دهس ولا تخمين |
-| **Recursion Depth Guard** | كل استعلام تكراري محدود بعشر مستويات، فما بيعلّق السيرفر لو دخلت دورة |
-| **Environment-aware Swagger** | التوثيق التفاعلي بيشتغل بالتطوير بس، ومقفول بالإنتاج |
-| **Explicit CORS Origins** | قائمة نطاقات من متغير بيئة بدل `*` — لأنه النظام بيرسل توكنات |
-| **Bilingual UI (EN/AR)** | كل شاشة تدعم الإنجليزية (LTR) والعربية (RTL) بتبديل فوري |
+| **TypeORM Migrations** | Database changes tracked in numbered files instead of relying on automatic `synchronize` |
+| **Global Exception Filter** | Every error comes back in one shape: `statusCode`, `message`, `path`, `timestamp`, and unexpected errors (500) log a full stack trace |
+| **Event-Driven Architecture** | Modules emit events without knowing who listens: notifications are fully separated from business logic |
+| **WebSocket Authentication** | The JWT is verified on connection, and each user has a private room: nobody hears anyone else's notifications |
+| **Graceful Degradation** | A failed notification, email or real-time push never fails the original operation |
+| **Global Validation Pipe** | Automatic, strict validation of all incoming data through DTOs with `forbidNonWhitelisted` |
+| **Nested Validation** | Nested arrays (plan criteria, review scores) are protected by `@ValidateNested` + `@Type` together |
+| **Response Interceptor** | Every successful response has the same shape: `{ success, data, timestamp }` |
+| **Swagger / OpenAPI** | Complete interactive documentation of every endpoint |
+| **Helmet** | Standard HTTP security headers against common attacks |
+| **Rate Limiting** | A general limit of 10 requests/minute, and a stricter one (5 requests/minute) on `/auth/login` against brute force |
+| **RBAC** | Every sensitive endpoint protected by the right role through `@Roles()` + `RolesGuard` |
+| **Transactional Operations** | Sensitive operations (creating an employee, approving a loan, activating a plan, submitting a review) run in a transaction |
+| **Pessimistic Locking** | Locks on the leave balance, the plan and the review, to prevent double activation or double submission |
+| **Database-level Constraints** | `UNIQUE(plan_id, reviewed_user_id)` and composite primary keys: the rules are guarded by the database, not by the code alone |
+| **Composite Indexes** | Composite indexes on the frequent list queries instead of a full table scan |
+| **Soft Delete** | Accounts and categories are deactivated instead of deleted, to keep the related history |
+| **Ownership-based Filtering** | Each user sees only their own data (unless they are a Manager/HR Admin) |
+| **Cross-Module Integration** | Payroll reads from Employees, Requests and Attendance to compute the net salary automatically |
+| **Centralized Enums** | All enums in one file, `common/enums/enums.ts`: a single source of truth |
+| **Aggregation in SQL** | Reports compute with `SUM` and `GROUP BY` in the database, instead of loading thousands of rows into memory |
+| **Parallel Queries** | The dashboard runs 5 queries with `Promise.all` instead of one JOIN that produces a Cartesian product |
+| **Scope Guard** | The visibility scope is computed once before the report, so a new report cannot forget it |
+| **Subtree-based Scoping** | A manager's scope comes from the `reports_to` tree, so a team lead inside a department gets a correct scope, not an empty one |
+| **Refresh Token Rotation** | Rotated on every refresh, and detected reuse revokes all of the user's tokens |
+| **Hashed Token Storage** | Tokens are stored as SHA-256: a database leak does not give valid sessions |
+| **Magic-byte Validation** | The real file signature is checked, not the extension and mimetype the browser writes |
+| **Randomized File Names** | Uploaded files are named `randomUUID()`: no overwrites and no guessing |
+| **Recursion Depth Guard** | Every recursive query is limited to ten levels, so the server cannot hang if a cycle gets in |
+| **Environment-aware Swagger** | The interactive documentation runs in development only and is locked in production |
+| **Explicit CORS Origins** | A list of origins from an environment variable instead of `*`, because the system sends tokens |
+| **Bilingual UI (EN/AR)** | Every screen supports English (LTR) and Arabic (RTL) with an instant switch |
 
 ---
 
-## 🚀 التشغيل محلياً
+## 🚀 Running locally
 
-### المتطلبات
-- [Node.js](https://nodejs.org/) (v18 أو أحدث)
+### Requirements
+- [Node.js](https://nodejs.org/) (v18 or newer)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 
-### الخطوات
+### Steps
 
 ```bash
-# 1. استنساخ المشروع
+# 1. Clone the project
 git clone https://github.com/Hosamtarde/HRMS.git
 cd HRMS/backend
 
-# 2. تركيب الحزم
+# 2. Install the packages
 npm install
 
-# 3. تحميل متصفح توليد الـ PDF (مرة واحدة)
+# 3. Download the browser used for PDF generation (once)
 npx puppeteer browsers install chrome
 
-# 4. إعداد متغيرات البيئة
+# 4. Set up the environment variables
 cp .env.example .env
 
-# 5. تشغيل قاعدة البيانات (MySQL + phpMyAdmin)
+# 5. Start the database (MySQL + phpMyAdmin)
 docker compose up -d
 
-# 6. تشغيل الـ Migrations (بناء الجداول)
+# 6. Run the migrations (build the tables)
 npm run migration:run
 
-# 7. إضافة بيانات أولية (مستخدمين + فئات معايير التقييم)
+# 7. Add the initial data (users + review criteria categories)
 npm run seed
 
-# 8. تشغيل السيرفر
+# 8. Start the server
 npm run start:dev
 ```
 
-**متغيرات الإيميل** مطلوبة بـ `.env` عشان تشتغل إشعارات البريد (أي خادم SMTP — Mailtrap للتجربة):
+**The mail variables** are needed in `.env` for email notifications to work (any SMTP server, Mailtrap for testing):
 
 ```env
 MAIL_HOST=sandbox.smtp.mailtrap.io
@@ -603,100 +603,100 @@ MAIL_PASS=...
 MAIL_FROM="NexusHR <no-reply@nexushr.local>"
 ```
 
-> لو ما انضبطت، النظام بيضل شغال بالكامل — الإيميل بيفشل بهدوء وبينسجّل باللوج، والإشعار الداخلي بيوصل عادي.
+> If they are not set, the system keeps working fully: the email fails quietly and is logged, and the in-app notification is delivered as usual.
 
-| الخدمة | الرابط |
+| Service | URL |
 |---|---|
 | **API** | `http://localhost:3000` |
-| **توثيق Swagger التفاعلي** | `http://localhost:3000/api/docs` |
+| **Interactive Swagger documentation** | `http://localhost:3000/api/docs` |
 | **phpMyAdmin** | `http://localhost:8080` |
 
-### 🔑 حسابات تجريبية (بعد `npm run seed`)
+### 🔑 Demo accounts (after `npm run seed`)
 
-| الدور | Email | Password |
+| Role | Email | Password |
 |---|---|---|
 | HR Admin | `admin@hrms.com` | `admin123` |
 | Employee | `employee@hrms.com` | `employee123` |
 
-الـ seed بيضيف كمان **5 فئات معايير** جاهزة (جودة العمل، الالتزام بالمواعيد، التعاون، المبادرة، الانضباط) — وقابل لإعادة التشغيل بدون تعارض.
+The seed also adds **5 ready-made criteria categories** (work quality, punctuality, teamwork, initiative, discipline), and it can be run again without conflicts.
 
 ---
 
-## 🐳 تشغيل Rocket.Chat محلياً بـ Docker
+## 🐳 Running Rocket.Chat locally with Docker
 
-> ⚠️ ملف `docker-compose.yml` الخاص بـ Rocket.Chat **مش موجود داخل هذا المستودع** (الموجود هنا فقط MySQL و phpMyAdmin). الشرح تحته مبني على اللي أمكن التحقق منه من الحاويات الشغّالة، وكل شي غير مؤكد معلَّم بـ `TODO`.
+> ⚠️ The Rocket.Chat `docker-compose.yml` file is **not in this repository** (this one only has MySQL and phpMyAdmin). The explanation below is based on what could be checked from the running containers, and everything unconfirmed is marked `TODO`.
 
-**أمر التشغيل** (من المجلد اللي فيه ملف compose الخاص بـ Rocket.Chat):
+**Start command** (from the folder that holds the Rocket.Chat compose file):
 
 ```bash
 docker compose up -d
 ```
 
-**ترتيب تشغيل الخدمات** (بيتم تلقائياً عن طريق `depends_on`):
+**Service start order** (handled automatically through `depends_on`):
 
-1. `mongodb` — قاعدة البيانات، لازم تصير `healthy` أول شي
-2. `mongo-init` — حاوية مؤقتة بتجهّز الـ replica set وبتنتهي (`Exited (0)` وضع طبيعي)
-3. `rocketchat` — السيرفر نفسه، بيشتغل بعد `mongo-init`
+1. `mongodb`: the database, it must become `healthy` first
+2. `mongo-init`: a temporary container that prepares the replica set and exits (`Exited (0)` is normal)
+3. `rocketchat`: the server itself, it starts after `mongo-init`
 
-**المنفذ:** `http://localhost:3100` (الحاوية بتسمع على 3000 داخلياً وبتنربط مع 3100 على الجهاز).
+**Port:** `http://localhost:3100` (the container listens on 3000 internally and is mapped to 3100 on the host).
 
-**متغيرات الـ backend المطلوبة** (الأسماء فقط، القيم في `.env` ولا تُرفع للمستودع):
+**Backend variables needed** (names only, the values live in `.env` and are never committed):
 
-| المتغير | الاستخدام |
+| Variable | Use |
 |---|---|
-| `ROCKETCHAT_URL` | عنوان السيرفر، مثلاً `http://localhost:3100` |
-| `ROCKETCHAT_BOT_USER_ID` | معرّف حساب الـ bot (`nexa`) |
-| `ROCKETCHAT_BOT_TOKEN` | Personal Access Token لحساب الـ bot |
-| `ROCKETCHAT_TOKEN_SECRET` | اختياري — لتجديد توكن الشات عند `POST /auth/refresh` |
-| `JITSI_BASE_URL` | رابط اجتماعات المقابلات |
+| `ROCKETCHAT_URL` | The server address, for example `http://localhost:3100` |
+| `ROCKETCHAT_BOT_USER_ID` | The id of the bot account (`nexa`) |
+| `ROCKETCHAT_BOT_TOKEN` | Personal Access Token of the bot account |
+| `ROCKETCHAT_TOKEN_SECRET` | Optional: renews the chat token on `POST /auth/refresh` |
+| `JITSI_BASE_URL` | Meeting link for interviews |
 
-**لو الصفحة طلعت بيضاء:** أعد تشغيل مشروع الـ compose كامل (مش حاوية `rocketchat` لحالها):
+**If the page comes up blank:** restart the whole compose project (not the `rocketchat` container alone):
 
 ```bash
 docker compose down
 docker compose up -d
 ```
 
-> `TODO`: توثيق محتوى ملف الـ compose (الصور، الـ volumes، متغيرات البيئة) بعد نقله داخل المستودع أو تأكيد مكانه الدائم.
+> `TODO`: document the content of the compose file (images, volumes, environment variables) once it is moved into the repository or its permanent location is confirmed.
 
 ---
 
-## 💬 مزامنة كلمة المرور مع Rocket.Chat
+## 💬 Password sync with Rocket.Chat
 
-كلمة مرور النظام وكلمة مرور Rocket.Chat لازم تكون نفسها، وبتتزامن تلقائياً:
+The system password and the Rocket.Chat password must be the same, and they are synced automatically:
 
-| الحدث | اللي بيصير |
+| Event | What happens |
 |---|---|
-| `POST /employees` | حساب Rocket.Chat بينفتح بنفس كلمة المرور المرسلة |
-| `POST /auth/login` | بعد التحقق، يُسجَّل الدخول لـ Rocket.Chat بنفس الإيميل وكلمة المرور؛ لو فشل (حساب قديم أو كلمة مختلفة) بتنضبط كلمة Rocket.Chat على كلمة النظام وبتنعاد المحاولة. الرد بيحتوي `chat: { user_id, auth_token }` أو `chat: null` |
-| `POST /auth/refresh` | بيرجّع `chat` بتوكن جديد بدون كلمة المرور، لكن فقط لو انضبط `ROCKETCHAT_TOKEN_SECRET` (نفس قيمة `CREATE_TOKENS_FOR_USERS_SECRET` على سيرفر Rocket.Chat)؛ غير هيك بيرجّع `chat: null` والواجهة بتكمّل بتوكنها الحالي |
-| `PATCH /users/me/password` و `PATCH /users/:id/password` | بعد تغيير كلمة النظام، بتنضبط كلمة Rocket.Chat |
+| `POST /employees` | A Rocket.Chat account is created with the same password that was sent |
+| `POST /auth/login` | After verification, the user is logged in to Rocket.Chat with the same email and password; if that fails (an old account or a different password), the Rocket.Chat password is set to the system password and the login is retried. The response contains `chat: { user_id, auth_token }` or `chat: null` |
+| `POST /auth/refresh` | Returns `chat` with a new token without the password, but only if `ROCKETCHAT_TOKEN_SECRET` is set (the same value as `CREATE_TOKENS_FOR_USERS_SECRET` on the Rocket.Chat server); otherwise it returns `chat: null` and the frontend keeps its current token |
+| `PATCH /users/me/password` and `PATCH /users/:id/password` | After the system password changes, the Rocket.Chat password is set |
 
-لو Rocket.Chat مش شغّال، الدخول وتغيير كلمة المرور بينجحوا عادي، والفشل بيتسجّل باللوج (بدون كلمة المرور) وبتنعاد المزامنة بأول دخول.
+If Rocket.Chat is not running, login and password changes still succeed, the failure is logged (without the password), and the sync is retried on the next login.
 
-**إعدادات لازم تنضبط في Rocket.Chat** (Administration ← Settings ← Accounts): سياسة كلمات المرور لازم تسمح بـ 6 أحرف على الأقل عند الإنشاء (وكلمات النظام الجديدة 8 أحرف على الأقل)، ويُفضَّل تعطيل `Allow Password Change` عشان المستخدم ما يغيّر كلمته من داخل Rocket.Chat فقط. الشرح موجود كمان بتعليقات `.env.example`.
+**Settings required in Rocket.Chat** (Administration → Settings → Accounts): the password policy must allow at least 6 characters on creation (new system passwords are at least 8 characters), and it is better to disable `Allow Password Change` so users cannot change their password only inside Rocket.Chat. This is also explained in the comments of `.env.example`.
 
 ---
 
-## 🗃️ التعامل مع قاعدة البيانات (Migrations)
+## 🗃️ Working with the database (migrations)
 
-المشروع يستخدم **TypeORM Migrations** بدل التوليد التلقائي للجداول:
+The project uses **TypeORM Migrations** instead of generating the tables automatically:
 
 ```bash
-# بعد إضافة/تعديل أي Entity
+# After adding/changing any entity
 npm run migration:generate -- src/database/migrations/DescriptiveName
 
-# لتطبيق الـ Migration على قاعدة البيانات
+# Apply the migrations to the database
 npm run migration:run
 
-# لعرض حالة كل الـ Migrations
+# Show the status of every migration
 npm run migration:show
 
-# للتراجع عن آخر Migration (عند الحاجة)
+# Revert the last migration (when needed)
 npm run migration:revert
 ```
 
-**نسخة احتياطية من قاعدة البيانات** (مع ضمان ترميز العربية):
+**Database backup** (keeping the text encoding intact):
 
 ```bash
 docker exec hrms_mysql mysqldump -u hrms_user -phrms_pass --default-character-set=utf8mb4 hrms_db > backup.sql
@@ -704,236 +704,236 @@ docker exec hrms_mysql mysqldump -u hrms_user -phrms_pass --default-character-se
 
 ---
 
-## 🔑 نقاط الوصول (API Endpoints)
+## 🔑 API endpoints
 
-> 📘 التوثيق الكامل والتفاعلي متاح على `/api/docs` بعد تشغيل المشروع. المجموع الحالي: **97 route**.
+> 📘 The complete interactive documentation is available at `/api/docs` once the project runs. Current total: **97 routes**.
 
 ### Authentication
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `POST` | `/auth/login` | تسجيل الدخول *(محدود بـ 5 محاولات/دقيقة)* | عام |
-| `POST` | `/auth/refresh` | تجديد مع تدوير — التوكن القديم بينلغى | عام |
-| `GET` | `/auth/me` | بيانات المستخدم الحالي | 🔒 مسجل دخول |
-| `POST` | `/auth/logout` | تسجيل خروج فعلي — يلغي كل توكنات المستخدم | 🔒 مسجل دخول |
+| `POST` | `/auth/login` | Log in *(limited to 5 attempts/minute)* | Public |
+| `POST` | `/auth/refresh` | Refresh with rotation: the old token is revoked | Public |
+| `GET` | `/auth/me` | Current user data | 🔒 Logged in |
+| `POST` | `/auth/logout` | Real logout: revokes all of the user's tokens | 🔒 Logged in |
 
 ### Users
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `GET` | `/users/me` | ملفي الشخصي | 🔒 مسجل دخول |
-| `PUT` | `/users/me` | تعديل بياناتي | 🔒 مسجل دخول |
-| `PATCH` | `/users/me/password` | تغيير كلمة المرور | 🔒 مسجل دخول |
-| `PATCH` | `/users/:id/password` | تعيين كلمة مرور جديدة لمستخدم (نفس الحساب) وتزامنها مع Rocket.Chat | 🔒 HR Admin |
-| `PATCH` | `/users/:id/role` | تعيين دور مستخدم *(ممنوع تغيير دورك أنت)* | 🔒 HR Admin |
+| `GET` | `/users/me` | My profile | 🔒 Logged in |
+| `PUT` | `/users/me` | Edit my data | 🔒 Logged in |
+| `PATCH` | `/users/me/password` | Change password | 🔒 Logged in |
+| `PATCH` | `/users/:id/password` | Set a new password for a user (same account) and sync it with Rocket.Chat | 🔒 HR Admin |
+| `PATCH` | `/users/:id/role` | Set a user's role *(you cannot change your own role)* | 🔒 HR Admin |
 
 ### Departments
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `GET` | `/departments` | عرض كل الأقسام | 🔒 مسجل دخول |
-| `GET` | `/departments/:id` | عرض قسم واحد | 🔒 مسجل دخول |
-| `POST` | `/departments` | إضافة قسم | 🔒 HR Admin |
-| `PUT` | `/departments/:id` | تعديل قسم (بما فيه تعيين مدير) | 🔒 HR Admin |
-| `DELETE` | `/departments/:id` | حذف قسم | 🔒 HR Admin |
+| `GET` | `/departments` | List all departments | 🔒 Logged in |
+| `GET` | `/departments/:id` | Show one department | 🔒 Logged in |
+| `POST` | `/departments` | Add a department | 🔒 HR Admin |
+| `PUT` | `/departments/:id` | Edit a department (including setting a manager) | 🔒 HR Admin |
+| `DELETE` | `/departments/:id` | Delete a department | 🔒 HR Admin |
 
 ### Attendance
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `POST` | `/attendance/check-in` | تسجيل حضور (مرة واحدة يومياً) | 🔒 مسجل دخول |
-| `POST` | `/attendance/check-out` | تسجيل انصراف + حساب ساعات العمل | 🔒 مسجل دخول |
-| `GET` | `/attendance` | سجلات الحضور — **المدير يشوف شجرته فقط** | 🔒 Manager / HR Admin |
-| `GET` | `/attendance/employee/:id` | سجلات موظف محدد — `403` خارج شجرة المدير | 🔒 Manager / HR Admin |
+| `POST` | `/attendance/check-in` | Check in (once a day) | 🔒 Logged in |
+| `POST` | `/attendance/check-out` | Check out + compute working hours | 🔒 Logged in |
+| `GET` | `/attendance` | Attendance records: **a manager sees only their subtree** | 🔒 Manager / HR Admin |
+| `GET` | `/attendance/employee/:id` | Records of one employee: `403` outside the manager's subtree | 🔒 Manager / HR Admin |
 
 ### Employees
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `GET` | `/employees` | عرض كل الموظفين | 🔒 HR Admin |
-| `GET` | `/employees/:id` | عرض موظف واحد | 🔒 HR Admin |
-| `POST` | `/employees` | إنشاء موظف جديد (User + Profile في Transaction) | 🔒 HR Admin |
-| `PUT` | `/employees/:id` | تعديل بيانات موظف | 🔒 HR Admin |
-| `DELETE` | `/employees/:id` | تعطيل حساب موظف (Soft Delete) | 🔒 HR Admin |
+| `GET` | `/employees` | List all employees | 🔒 HR Admin |
+| `GET` | `/employees/:id` | Show one employee | 🔒 HR Admin |
+| `POST` | `/employees` | Create a new employee (User + Profile in a transaction) | 🔒 HR Admin |
+| `PUT` | `/employees/:id` | Edit an employee | 🔒 HR Admin |
+| `DELETE` | `/employees/:id` | Deactivate an employee account (Soft Delete) | 🔒 HR Admin |
 
 ### Requests (Leave / Loan / Permission / Custom)
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `POST` | `/requests` | تقديم طلب جديد (مع فحص الرصيد للإجازات) | 🔒 مسجل دخول |
-| `GET` | `/requests` | الطلبات — الموظف طلباته، المدير شجرته، الـ HR الكل | 🔒 مسجل دخول |
-| `GET` | `/requests/:id` | عرض طلب واحد | 🔒 صاحب الطلب أو Manager/HR |
-| `PUT` | `/requests/:id/review` | موافقة أو رفض *(يولّد جدول الأقساط للسلف)* — فقط داخل شجرة المراجِع، وممنوع على طلبك أنت | 🔒 Manager / HR Admin |
-| `DELETE` | `/requests/:id` | حذف طلب **معلّق فقط** | 🔒 صاحب الطلب أو Manager/HR |
+| `POST` | `/requests` | Submit a new request (with a balance check for leave) | 🔒 Logged in |
+| `GET` | `/requests` | Requests: an employee sees their own, a manager their subtree, HR everything | 🔒 Logged in |
+| `GET` | `/requests/:id` | Show one request | 🔒 Request owner or Manager/HR |
+| `PUT` | `/requests/:id/review` | Approve or reject *(generates the installment schedule for loans)*: only inside the reviewer's subtree, and never on your own request | 🔒 Manager / HR Admin |
+| `DELETE` | `/requests/:id` | Delete a **pending** request only | 🔒 Request owner or Manager/HR |
 
 ### Leave Types & Balances
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `GET` | `/leave-types` | عرض أنواع الإجازات وسياساتها | 🔒 مسجل دخول |
-| `GET` | `/leave-types/:id` | عرض نوع إجازة | 🔒 مسجل دخول |
-| `POST` | `/leave-types` | إضافة نوع إجازة | 🔒 HR Admin |
-| `PUT` | `/leave-types/:id` | تعديل نوع إجازة | 🔒 HR Admin |
-| `DELETE` | `/leave-types/:id` | حذف نوع إجازة | 🔒 HR Admin |
-| `GET` | `/leave-balances/me` | رصيدي | 🔒 مسجل دخول |
-| `GET` | `/leave-balances` | عرض أرصدة الإجازات *(بفلتر `?year=`)* | 🔒 HR Admin |
-| `GET` | `/leave-balances/:id` | عرض رصيد واحد | 🔒 HR Admin |
-| `PUT` | `/leave-balances/:id` | تعديل رصيد يدوياً | 🔒 HR Admin |
-| `POST` | `/leave-balances/calculate` | احتساب/تجديد الأرصدة السنوية لكل الموظفين | 🔒 HR Admin |
+| `GET` | `/leave-types` | List leave types and their policies | 🔒 Logged in |
+| `GET` | `/leave-types/:id` | Show a leave type | 🔒 Logged in |
+| `POST` | `/leave-types` | Add a leave type | 🔒 HR Admin |
+| `PUT` | `/leave-types/:id` | Edit a leave type | 🔒 HR Admin |
+| `DELETE` | `/leave-types/:id` | Delete a leave type | 🔒 HR Admin |
+| `GET` | `/leave-balances/me` | My balance | 🔒 Logged in |
+| `GET` | `/leave-balances` | List leave balances *(filter `?year=`)* | 🔒 HR Admin |
+| `GET` | `/leave-balances/:id` | Show one balance | 🔒 HR Admin |
+| `PUT` | `/leave-balances/:id` | Edit a balance by hand | 🔒 HR Admin |
+| `POST` | `/leave-balances/calculate` | Compute/renew the annual balances of all employees | 🔒 HR Admin |
 
-### Loan Repayments *(للقراءة فقط)*
-| Method | Endpoint | الوصف | الحماية |
+### Loan Repayments *(read-only)*
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `GET` | `/loan-repayments/loan/:id` | جدول أقساط سلفة معيّنة | 🔒 صاحب السلفة أو HR Admin |
+| `GET` | `/loan-repayments/loan/:id` | Installment schedule of one loan | 🔒 Loan owner or HR Admin |
 
 ### Recruitment
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `POST` | `/recruitment/apply` | تقديم طلب توظيف + رفع CV | 🌐 **عام (بدون تسجيل)** |
-| `GET` | `/recruitment` | عرض كل طلبات التوظيف | 🔒 HR Admin |
-| `GET` | `/recruitment/:id` | عرض طلب توظيف واحد | 🔒 HR Admin |
-| `GET` | `/recruitment/:id/cv` | تحميل السيرة الذاتية كملف PDF | 🔒 HR Admin |
-| `PUT` | `/recruitment/:id/status` | تحديث حالة الطلب | 🔒 HR Admin |
-| `DELETE` | `/recruitment/:id` | حذف طلب توظيف | 🔒 HR Admin |
+| `POST` | `/recruitment/apply` | Submit a job application + upload a CV | 🌐 **Public (no login)** |
+| `GET` | `/recruitment` | List all job applications | 🔒 HR Admin |
+| `GET` | `/recruitment/:id` | Show one job application | 🔒 HR Admin |
+| `GET` | `/recruitment/:id/cv` | Download the CV as a PDF file | 🔒 HR Admin |
+| `PUT` | `/recruitment/:id/status` | Update the application status | 🔒 HR Admin |
+| `DELETE` | `/recruitment/:id` | Delete a job application | 🔒 HR Admin |
 
 ### Tasks
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `POST` | `/tasks` | إنشاء مهمة وتعيينها لعدة موظفين | 🔒 Manager / HR Admin |
-| `GET` | `/tasks` | عرض المهام (مهام المستخدم، أو الكل لـ Manager/HR) | 🔒 مسجل دخول |
-| `GET` | `/tasks/:id` | عرض مهمة واحدة | 🔒 مسجل دخول |
-| `PUT` | `/tasks/:id` | تعديل تفاصيل المهمة | 🔒 Manager / HR Admin |
-| `PUT` | `/tasks/:id/status` | تحديث حالة المهمة | 🔒 Manager / HR Admin |
-| `PUT` | `/tasks/:id/completion` | تحديث نسبة إنجاز الموظف نفسه | 🔒 الموظف المكلّف |
-| `DELETE` | `/tasks/:id` | حذف مهمة | 🔒 Manager / HR Admin |
+| `POST` | `/tasks` | Create a task and assign it to several employees | 🔒 Manager / HR Admin |
+| `GET` | `/tasks` | List tasks (the user's tasks, or all for Manager/HR) | 🔒 Logged in |
+| `GET` | `/tasks/:id` | Show one task | 🔒 Logged in |
+| `PUT` | `/tasks/:id` | Edit the task details | 🔒 Manager / HR Admin |
+| `PUT` | `/tasks/:id/status` | Update the task status | 🔒 Manager / HR Admin |
+| `PUT` | `/tasks/:id/completion` | Update the employee's own completion rate | 🔒 The assigned employee |
+| `DELETE` | `/tasks/:id` | Delete a task | 🔒 Manager / HR Admin |
 
 ### Payroll
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `POST` | `/payroll/generate` | توليد راتب (لموظف واحد أو لكل الموظفين) | 🔒 HR Admin |
-| `GET` | `/payroll` | عرض كل سجلات الرواتب | 🔒 HR Admin |
-| `GET` | `/payroll/me` | كشوف رواتبي | 🔒 مسجل دخول |
-| `GET` | `/payroll/employee/:id` | سجلات راتب موظف محدد | 🔒 HR Admin |
-| `GET` | `/payroll/:id` | كشف راتب واحد | 🔒 HR Admin |
-| `PUT` | `/payroll/:id` | تعديل كشف راتب | 🔒 HR Admin |
-| `DELETE` | `/payroll/:id` | حذف كشف راتب | 🔒 HR Admin |
+| `POST` | `/payroll/generate` | Generate payroll (for one employee or for everyone) | 🔒 HR Admin |
+| `GET` | `/payroll` | List all payroll records | 🔒 HR Admin |
+| `GET` | `/payroll/me` | My payslips | 🔒 Logged in |
+| `GET` | `/payroll/employee/:id` | Payroll records of one employee | 🔒 HR Admin |
+| `GET` | `/payroll/:id` | One payslip | 🔒 HR Admin |
+| `PUT` | `/payroll/:id` | Edit a payslip | 🔒 HR Admin |
+| `DELETE` | `/payroll/:id` | Delete a payslip | 🔒 HR Admin |
 
-### Performance — فئات المعايير
-| Method | Endpoint | الوصف | الحماية |
+### Performance: criteria categories
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `GET` | `/performance/categories` | عرض الفئات المفعّلة *(بفلتر `?includeInactive=true`)* | 🔒 مسجل دخول |
-| `GET` | `/performance/categories/:id` | عرض فئة واحدة | 🔒 HR Admin |
-| `POST` | `/performance/categories` | إضافة فئة | 🔒 HR Admin |
-| `PUT` | `/performance/categories/:id` | تعديل فئة | 🔒 HR Admin |
-| `DELETE` | `/performance/categories/:id` | **تعطيل** فئة (`is_active = false`) | 🔒 HR Admin |
+| `GET` | `/performance/categories` | List the active categories *(filter `?includeInactive=true`)* | 🔒 Logged in |
+| `GET` | `/performance/categories/:id` | Show one category | 🔒 HR Admin |
+| `POST` | `/performance/categories` | Add a category | 🔒 HR Admin |
+| `PUT` | `/performance/categories/:id` | Edit a category | 🔒 HR Admin |
+| `DELETE` | `/performance/categories/:id` | **Deactivate** a category (`is_active = false`) | 🔒 HR Admin |
 
-### Performance — خطط التقييم
-| Method | Endpoint | الوصف | الحماية |
+### Performance: review plans
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `GET` | `/performance/plans` | قائمة الخطط | 🔒 Manager / HR Admin |
-| `GET` | `/performance/plans/:id` | خطة مع معاييرها مرتّبة | 🔒 Manager / HR Admin |
-| `POST` | `/performance/plans` | إنشاء خطة + معاييرها في Transaction واحدة | 🔒 HR Admin |
-| `PUT` | `/performance/plans/:id` | تعديل — **بحالة `draft` فقط** | 🔒 HR Admin |
-| `PATCH` | `/performance/plans/:id/activate` | تفعيل — فحص الأوزان + توليد أوراق التقييم | 🔒 HR Admin |
-| `PATCH` | `/performance/plans/:id/close` | إغلاق الخطة | 🔒 HR Admin |
-| `DELETE` | `/performance/plans/:id` | حذف — **بحالة `draft` فقط** | 🔒 HR Admin |
+| `GET` | `/performance/plans` | List the plans | 🔒 Manager / HR Admin |
+| `GET` | `/performance/plans/:id` | A plan with its criteria in order | 🔒 Manager / HR Admin |
+| `POST` | `/performance/plans` | Create a plan + its criteria in one transaction | 🔒 HR Admin |
+| `PUT` | `/performance/plans/:id` | Edit: **only while `draft`** | 🔒 HR Admin |
+| `PATCH` | `/performance/plans/:id/activate` | Activate: check the weights + create the review sheets | 🔒 HR Admin |
+| `PATCH` | `/performance/plans/:id/close` | Close the plan | 🔒 HR Admin |
+| `DELETE` | `/performance/plans/:id` | Delete: **only while `draft`** | 🔒 HR Admin |
 
-### Performance — التقييمات
-| Method | Endpoint | الوصف | الحماية |
+### Performance: reviews
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `GET` | `/performance/reviews/pending` | ما زال بانتظار التعبئة | 🔒 Manager / HR Admin |
-| `GET` | `/performance/reviews/me` | نتائجي **المسلَّمة فقط** | 🔒 مسجل دخول |
-| `GET` | `/performance/reviews/employee/:userId` | سجل تقييمات موظف عبر الخطط | 🔒 Manager / HR Admin |
-| `GET` | `/performance/reviews/:id` | تقييم واحد بتفاصيل درجاته | 🔒 صاحبه أو مديره أو HR Admin |
-| `PUT` | `/performance/reviews/:id/submit` | تسليم الدرجات + الحساب في Transaction | 🔒 Manager / HR Admin |
-| `PATCH` | `/performance/reviews/:id/reopen` | إعادة فتح تقييم مسلَّم | 🔒 HR Admin |
+| `GET` | `/performance/reviews/pending` | Still waiting to be filled in | 🔒 Manager / HR Admin |
+| `GET` | `/performance/reviews/me` | My results, **submitted only** | 🔒 Logged in |
+| `GET` | `/performance/reviews/employee/:userId` | An employee's review history across plans | 🔒 Manager / HR Admin |
+| `GET` | `/performance/reviews/:id` | One review with its score details | 🔒 Its owner, their manager or HR Admin |
+| `PUT` | `/performance/reviews/:id/submit` | Submit the scores + the calculation in a transaction | 🔒 Manager / HR Admin |
+| `PATCH` | `/performance/reviews/:id/reopen` | Reopen a submitted review | 🔒 HR Admin |
 
 ### Notifications
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `GET` | `/notifications` | إشعاراتي *(بفلتر `?unreadOnly=true` و Pagination)* | 🔒 مسجل دخول |
-| `GET` | `/notifications/count` | عدد غير المقروء | 🔒 مسجل دخول |
-| `PATCH` | `/notifications/read-all` | تعليم الكل كمقروء | 🔒 مسجل دخول |
-| `PATCH` | `/notifications/:id/read` | تعليم إشعار كمقروء | 🔒 صاحب الإشعار |
-| `DELETE` | `/notifications/read` | حذف كل المقروء | 🔒 مسجل دخول |
-| `DELETE` | `/notifications/:id` | حذف إشعار | 🔒 صاحب الإشعار |
+| `GET` | `/notifications` | My notifications *(filter `?unreadOnly=true` and pagination)* | 🔒 Logged in |
+| `GET` | `/notifications/count` | Unread count | 🔒 Logged in |
+| `PATCH` | `/notifications/read-all` | Mark all as read | 🔒 Logged in |
+| `PATCH` | `/notifications/:id/read` | Mark one notification as read | 🔒 Notification owner |
+| `DELETE` | `/notifications/read` | Delete all read notifications | 🔒 Logged in |
+| `DELETE` | `/notifications/:id` | Delete a notification | 🔒 Notification owner |
 
-> **ولا راوت فيه `@Roles`** — الإشعار بينتمي لشخص واحد بالضبط، والتحقق بيصير بالملكية مش بالدور. ومافي `POST`: الإشعارات بتتولّد من الأحداث، ما حدا بيكتبها بإيده.
+> **No route has `@Roles`**: a notification belongs to exactly one person, so access is checked by ownership, not by role. And there is no `POST`: notifications are created from events, nobody writes them by hand.
 >
-> **القناة اللحظية:** `ws://localhost:3000/notifications` — بيرسل حدث `notification` فور إنشاء أي إشعار.
+> **Real-time channel:** `ws://localhost:3000/notifications` sends a `notification` event as soon as any notification is created.
 
-### Reports *(كلها تدعم `?format=excel` و `?format=pdf`)*
-| Method | Endpoint | الوصف | الحماية |
+### Reports *(all support `?format=excel` and `?format=pdf`)*
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `GET` | `/reports/dashboard` | لقطة لحظية لكل قسم: الموظفون، حضور اليوم، الشغل المعلّق | 🔒 Manager / HR Admin |
-| `GET` | `/reports/attendance` | حضور وتأخير وغياب وساعات لكل موظف + نسبة الحضور | 🔒 Manager / HR Admin |
-| `GET` | `/reports/leave-balances` | المستحق والمستهلك والمتبقي لكل موظف ونوع إجازة | 🔒 Manager / HR Admin |
-| `GET` | `/reports/payroll` | الأساسي والعلاوات والخصومات والصافي، مع تفصيل أقساط القروض | 🔒 **HR Admin فقط** |
-| `GET` | `/reports/performance` | نتائج التقييمات + مين لسا ما تقيّم | 🔒 Manager / HR Admin |
-| `GET` | `/reports/tasks` | المسندة والمنجزة والمتأخرة + نسبتَي إنجاز مختلفتين | 🔒 Manager / HR Admin |
-| `GET` | `/reports/recruitment` | قمع التقديم لكل وظيفة | 🔒 **HR Admin فقط** |
+| `GET` | `/reports/dashboard` | A live snapshot per department: employees, present today, pending work | 🔒 Manager / HR Admin |
+| `GET` | `/reports/attendance` | Attendance, lateness, absence and hours per employee + attendance rate | 🔒 Manager / HR Admin |
+| `GET` | `/reports/leave-balances` | Entitled, used and remaining per employee and leave type | 🔒 Manager / HR Admin |
+| `GET` | `/reports/payroll` | Basic, bonuses, deductions and net, with the loan installments broken out | 🔒 **HR Admin only** |
+| `GET` | `/reports/performance` | Review results + who has not been reviewed yet | 🔒 Manager / HR Admin |
+| `GET` | `/reports/tasks` | Assigned, completed and overdue + two different completion rates | 🔒 Manager / HR Admin |
+| `GET` | `/reports/recruitment` | The application funnel per position | 🔒 **HR Admin only** |
 
-> كل التقارير (ما عدا `dashboard`) بتاخد `?from=YYYY-MM-DD&to=YYYY-MM-DD` إجبارياً، مع تحقق إنه `to` مش قبل `from`. وبتقبل `?departmentId=` للفلترة — بس المدير ما بيقدر يطلب قسم مش إله.
+> Every report (except `dashboard`) requires `?from=YYYY-MM-DD&to=YYYY-MM-DD`, with a check that `to` is not before `from`. They accept `?departmentId=` as a filter, but a manager cannot ask for a department that is not theirs.
 
 ### Org Chart
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `GET` | `/org-chart` | الشجرة كاملة — مستويان مع عدد المرؤوسين لكل عقدة | 🔒 مسجل دخول |
-| `GET` | `/org-chart/me` | مديري، زملائي، موظفيي، وسلسلة المسؤولية فوقي | 🔒 مسجل دخول |
-| `GET` | `/org-chart/list` | جدول مسطّح بالبحث والفلترة والترقيم *(`?q=` `?departmentId=` `?managerId=`)* | 🔒 مسجل دخول |
-| `GET` | `/org-chart/:userId` | فرع موظف معيّن | 🔒 مسجل دخول |
-| `PUT` | `/org-chart/:userId/manager` | تعيين مدير — يرفض الدورات والجذر الثاني | 🔒 HR Admin |
+| `GET` | `/org-chart` | The whole tree: two levels with the number of reports per node | 🔒 Logged in |
+| `GET` | `/org-chart/me` | My manager, my peers, my reports, and the chain of responsibility above me | 🔒 Logged in |
+| `GET` | `/org-chart/list` | A flat table with search, filters and pagination *(`?q=` `?departmentId=` `?managerId=`)* | 🔒 Logged in |
+| `GET` | `/org-chart/:userId` | The branch of one employee | 🔒 Logged in |
+| `PUT` | `/org-chart/:userId/manager` | Set a manager: refuses cycles and a second root | 🔒 HR Admin |
 
-> الهيكل **يقرأه الجميع** — معرفة مين بيتبع مين معلومة عامة داخل المنشأة. اللي محمي هو التفاصيل (الراتب، التقييم، الرصيد) مش وجود الشخص.
+> **Everyone can read** the org chart: knowing who reports to whom is public information inside the organization. What is protected is the details (salary, reviews, balance), not the existence of the person.
 
 ### Activity Log
-| Method | Endpoint | الوصف | الحماية |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| `GET` | `/activity-logs` | سجل النشاط | 🔒 HR Admin |
+| `GET` | `/activity-logs` | Activity log | 🔒 HR Admin |
 
 ---
 
-## 🌳 هيكل المشروع (Backend)
+## 🌳 Project structure (backend)
 
 ```
 src/
 ├── common/
 │   ├── decorators/      # @Roles(), @CurrentUser()
 │   ├── dto/             # PaginationDto
-│   ├── enums/           # كل الـ enums بملف واحد مركزي
-│   ├── filters/         # HttpExceptionFilter (شكل موحّد للأخطاء)
+│   ├── enums/           # all enums in one central file
+│   ├── filters/         # HttpExceptionFilter (one error shape)
 │   ├── guards/          # JwtAuthGuard, RolesGuard
-│   └── interceptors/    # ResponseInterceptor (شكل موحّد للردود)
+│   └── interceptors/    # ResponseInterceptor (one response shape)
 ├── database/
-│   ├── data-source.ts   # إعدادات TypeORM CLI (للـ Migrations)
-│   ├── migrations/      # 22 ملف Migration مرقّمة بالتاريخ
-│   └── seeds/           # بيانات تجريبية أولية
+│   ├── data-source.ts   # TypeORM CLI settings (for the migrations)
+│   ├── migrations/      # 22 migration files, numbered by date
+│   └── seeds/           # initial demo data
 ├── modules/
-│   ├── auth/            # تسجيل الدخول، JWT، تدوير التوكنات، Rate Limiting
+│   ├── auth/            # login, JWT, token rotation, rate limiting
 │   │   └── refresh-token.entity.ts
-│   ├── users/           # إدارة بيانات المستخدمين
-│   ├── departments/     # إدارة الأقسام
-│   ├── org-chart/       # الهيكل التنظيمي — مصدر نطاق الصلاحيات
-│   ├── attendance/      # الحضور والانصراف
-│   ├── employees/       # إدارة الموظفين (Transaction + Soft Delete)
-│   ├── requests/        # طلبات الإجازة/السلفة/الاستئذان
-│   ├── leave-types/     # سياسات أنواع الإجازات
-│   ├── leave-balances/  # الأرصدة السنوية والاحتساب
-│   ├── loan-repayments/ # جداول أقساط السلف (قراءة فقط)
-│   ├── recruitment/     # التوظيف ورفع السير الذاتية
-│   ├── tasks/           # إدارة المهام (Many-to-Many)
-│   ├── payroll/         # احتساب الرواتب
-│   ├── activity-logs/   # سجل النشاط
-│   ├── mail/            # إرسال الإيميل + قوالب Handlebars عربية
-│   │   └── templates/      # 4 قوالب RTL
-│   ├── performance/     # تقييم الأداء — مقسّم حسب الوظيفة
+│   ├── users/           # user data management
+│   ├── departments/     # department management
+│   ├── org-chart/       # the org chart: the source of the permission scope
+│   ├── attendance/      # attendance
+│   ├── employees/       # employee management (Transaction + Soft Delete)
+│   ├── requests/        # leave/loan/permission requests
+│   ├── leave-types/     # leave type policies
+│   ├── leave-balances/  # annual balances and their calculation
+│   ├── loan-repayments/ # loan installment schedules (read-only)
+│   ├── recruitment/     # recruitment and CV uploads
+│   ├── tasks/           # task management (Many-to-Many)
+│   ├── payroll/         # payroll calculation
+│   ├── activity-logs/   # activity log
+│   ├── mail/            # sending email + Handlebars templates
+│   │   └── templates/      # email templates
+│   ├── performance/     # performance reviews, split by function
 │   │   ├── categories/     # entity · dto/ · service · controller
-│   │   ├── plans/          # الخطة والمعايير · dto/ · service · controller
-│   │   ├── reviews/        # التقييم والدرجات · dto/ · service · controller
+│   │   ├── plans/          # plan and criteria · dto/ · service · controller
+│   │   ├── reviews/        # review and scores · dto/ · service · controller
 │   │   ├── performance.constants.ts
 │   │   └── performance.module.ts
-│   ├── notifications/   # الإشعارات — مركز الاستماع لكل النظام
-│   │   ├── listeners/      # 6 مستمعين: طلبات، مهام، أداء، رواتب، متنوع، إيميل
+│   ├── notifications/   # notifications: the listening hub for the whole system
+│   │   ├── listeners/      # 6 listeners: requests, tasks, performance, payroll, misc, email
 │   │   ├── dto/
 │   │   ├── notification.entity.ts
 │   │   ├── notifications.gateway.ts   # WebSocket
-│   │   └── recipients.service.ts      # مين لازم يسمع هالحدث
-│   └── reports/         # التقارير
-│       ├── services/       # 7 تقارير، كل واحد بملف
-│       ├── export/         # Excel + PDF + قالب + شعار NexusHR
+│   │   └── recipients.service.ts      # who must hear this event
+│   └── reports/         # reports
+│       ├── services/       # 7 reports, one file each
+│       ├── export/         # Excel + PDF + template + NexusHR logo
 │       ├── interfaces/     # ReportResult · ReportScope
 │       ├── report-scope.guard.ts
 │       └── report-format.interceptor.ts
@@ -943,18 +943,18 @@ src/
 
 ```
 docs/
-└── screenshots/         # لقطات واجهات التصميم المستخدمة في هذا الملف
+└── screenshots/         # design screenshots used in this file
 ```
 
-> **ملاحظة على التنظيم:** معظم الموديولات ملفاتها مسطّحة لأنها 4-6 ملفات. موديول `performance` وحده مقسوم لمجلدات حسب الوظيفة (فئات / خطط / تقييمات) لأنه 15+ ملف وثلاث مجموعات راوتات مستقلة.
+> **A note on the layout:** most modules keep their files flat because they have 4-6 files. Only the `performance` module is split into folders by function (categories / plans / reviews) because it has 15+ files and three independent groups of routes.
 
 ---
 
-## 🔄 أسلوب العمل الجماعي (Git Workflow)
+## 🔄 Team workflow (Git)
 
-كل وحدة بتتطور على فرع مستقل، وبينفتح Pull Request للمراجعة قبل الدمج على `main`. وكل واحد فينا بيكوميت **بهويته هو** حتى لو الشغل صار على جهاز واحد.
+Each unit is developed on its own branch, and a pull request is opened for review before merging into `main`. Each of us commits **under their own identity**, even when the work happens on a single machine.
 
-### الفروع المدموجة
+### Merged branches
 
 ```
 main
@@ -963,15 +963,15 @@ main
  ├── feature/performance · notifications · reports
  ├── feature/org-chart                → merged (#19)
  ├── fix/security-hardening           → merged (#21)
- └── fix/data-integrity               → قيد العمل
+ └── fix/data-integrity               → in progress
 ```
 
-تسمية الفروع: `feature/<اسم>` للميزات، `fix/<اسم>` للإصلاحات.
-تسمية الكوميتات: [Conventional Commits](https://www.conventionalcommits.org/) — `feat:` · `fix:` · `chore:` · `docs:` · `test:`
+Branch names: `feature/<name>` for features, `fix/<name>` for fixes.
+Commit names: [Conventional Commits](https://www.conventionalcommits.org/): `feat:` · `fix:` · `chore:` · `docs:` · `test:`
 
 ---
 
-### 1️⃣ ابدأ من `main` محدّث
+### 1️⃣ Start from an up-to-date `main`
 
 ```bash
 git checkout main
@@ -979,9 +979,9 @@ git pull origin main
 git checkout -b fix/data-integrity
 ```
 
-### 2️⃣ اضبط هوية الكاتب **قبل أول كوميت**
+### 2️⃣ Set the author identity **before the first commit**
 
-> ⚠️ هاي أكثر خطوة بننساها. لو نسيتها، الكوميتات بتنكتب باسم صاحب الجهاز.
+> ⚠️ This is the step we forget most often. If you forget it, the commits are written under the name of the machine's owner.
 
 ```bash
 git config --local user.name "<github-username>"
@@ -989,37 +989,37 @@ git config --local user.email "<github-email>"
 git config --local --list | grep user
 ```
 
-| العضو | اسم الحساب | الإيميل |
+| Member | Account name | Email |
 |---|---|---|
-| Hosam Tarade | `Hosamtarde` | الافتراضي على الجهاز |
+| Hosam Tarade | `Hosamtarde` | The machine default |
 | Mohammed Tarade | `mohammadtar-1` | `mohammadtaradeh990@gmail.com` |
 | Bahaa Zahedah | — | — |
 
-### 3️⃣ اكتب، ابنِ، كوميت
+### 3️⃣ Write, build, commit
 
 ```bash
-npm run build                      # لازم يمر قبل أي كوميت
-git add <الملفات>
-git commit -m "fix(scope): سطر ملخّص" -m "فقرة بتشرح ليش، مش شو"
-git log -1 --pretty=format:"%an <%ae>%n%s"    # تأكد من اسم الكاتب
+npm run build                      # must pass before any commit
+git add <files>
+git commit -m "fix(scope): summary line" -m "a paragraph explaining why, not what"
+git log -1 --pretty=format:"%an <%ae>%n%s"    # check the author name
 ```
 
-### 4️⃣ ادفع وافتح PR
+### 4️⃣ Push and open a PR
 
 ```bash
 git push -u origin fix/data-integrity
 ```
 
-لو البرانش لازم ينرفع **بحساب عضو تاني**:
+If the branch must be pushed **with another member's account**:
 
 ```bash
 git remote set-url origin https://<username>@github.com/Hosamtarde/HRMS.git
 git push -u origin fix/data-integrity
-# وبعد ما تخلص
+# and when you are done
 git remote set-url origin https://github.com/Hosamtarde/HRMS.git
 ```
 
-### 5️⃣ بعد الدمج — نظّف وحدّث
+### 5️⃣ After the merge: clean up and update
 
 ```bash
 git checkout main
@@ -1027,7 +1027,7 @@ git pull origin main
 
 npm install
 npm run build
-npm run migration:run              # مهم: ممكن يكون في ترحيل جديد
+npm run migration:run              # important: there may be a new migration
 
 git branch -d fix/data-integrity
 git push origin --delete fix/data-integrity
@@ -1038,9 +1038,9 @@ git config --local --unset user.email
 
 ---
 
-### 🔧 إصلاح الأخطاء الشائعة
+### 🔧 Fixing common mistakes
 
-**كوميت راح على `main` بالغلط** — انقله لبرانش ورجّع main:
+**A commit went to `main` by mistake**: move it to a branch and reset main:
 
 ```bash
 git stash
@@ -1050,58 +1050,58 @@ git checkout fix/my-branch
 git stash pop
 ```
 
-**الكوميتات انكتبت باسم غلط** — أعد ختمها كلها:
+**The commits were written under the wrong name**: re-stamp them all:
 
 ```bash
-git config --local user.name "<الاسم الصحيح>"
-git config --local user.email "<الإيميل الصحيح>"
+git config --local user.name "<correct name>"
+git config --local user.email "<correct email>"
 git rebase --exec "git commit --amend --no-edit --reset-author" main
-git push --force-with-lease origin <البرانش>
+git push --force-with-lease origin <branch>
 ```
 
-**الدفع انرفض (non-fast-forward):**
+**The push was rejected (non-fast-forward):**
 
 ```bash
 git pull --rebase origin main
 ```
 
-**بدك تشوف شو على البرانش قبل الـ PR:**
+**To see what is on the branch before the PR:**
 
 ```bash
-git log --oneline main..<البرانش>
-git rev-list --count main..<البرانش>
-git diff --stat main..<البرانش>
+git log --oneline main..<branch>
+git rev-list --count main..<branch>
+git diff --stat main..<branch>
 ```
 
-**سطر «X added N commits» على GitHub** بيعرض مين **دفع**، مش مين كتب. الكاتب بيظهر على الكوميت نفسه، وإحصائيات المساهمة بتُحسب من إيميل الكاتب.
+**The "X added N commits" line on GitHub** shows who **pushed**, not who wrote. The author shows on the commit itself, and contribution statistics are counted from the author's email.
 
 ---
 
-## 🧭 الخطوات القادمة
+## 🧭 Next steps
 
 - [x] ~~**Module 10 — Notifications**~~ ✅
 - [x] ~~**Module 11 — Reports & Analytics**~~ ✅
-- [x] ~~**Module 12 — RBAC**~~ ✅ — نطاق المدير من الشجرة، تدوير التوكنات، تحصين الرفع، إقفال Swagger، CORS
-- [x] ~~**Module 13 — Org Chart**~~ ✅ — شجرة وقائمة، منع الدورات، جذر واحد، إشعار تغيير المدير
-- [ ] **Module 14 — Data Integrity** *(قيد العمل)*
-  - `UNIQUE(user_id, attendance_date)` — ضغطتان على «تسجيل دخول» بتعملوا صفّين
-  - `UNIQUE(user_id, salary_month)` — توليد راتب مرتين بيخصم قسط القرض مرتين
-  - قفل تشاؤمي على صف الطلب بالمراجعة
-  - `working_hours` من `float` لـ `decimal`
-  - توحيد `getToday()` بالتوقيت المحلي — الوردية الليلية بتسجّل على تاريخ أمس
-  - أربع فهارس ناقصة + استبدال `DATE(column)` بنطاق نصف مفتوح
-  - ترقيم للقوائم اللي بترجع الجدول كله
-- [ ] **Module 15 — Training Recommendations**: اقتراح دورات من فجوات التقييم المتكررة، بمراجعة بشرية قبل الوصول للموظف
-- [ ] **Module 16 — Chatbot**: مساعد محادثة بيستدعي الراوتات الموجودة **بتوكن المستخدم نفسه**، فالصلاحيات بتشتغل بلا سطر إضافي
-- [ ] **ديون تقنية متبقية:**
-  - الخصومات مخزّنة كمجموع واحد، فما بينفع تفصيلها إلا قسط القرض
-  - فتح أرصدة الإجازات السنوية لسا يدوي — بده مهمة مجدولة أول السنة وعند التوظيف
-  - `TASK_DUE_SOON` بده مهمة يومية مجدولة
-  - نطاق التقارير لسا بالقسم مش بالأشخاص — تشديده بده تعديل سبع خدمات
-- [ ] **قياس الأداء**: تعبئة بيانات ضخمة ثم قياس بـ k6 قبل أي تحسين
-- [ ] **Redis**: طابور لتوليد الرواتب، Rate Limiting موزّع، وتخزين الـ Refresh Tokens
-- [ ] **Testing**: مجموعة Postman كاملة بعد اكتمال الواجهة الخلفية
-- [ ] **Frontend**: ReactJS + Bootstrap بناءً على ملفات التصميم
+- [x] ~~**Module 12 — RBAC**~~ ✅ — manager scope from the tree, token rotation, hardened uploads, Swagger locked, CORS
+- [x] ~~**Module 13 — Org Chart**~~ ✅ — tree and list, cycle prevention, a single root, manager change notification
+- [ ] **Module 14 — Data Integrity** *(in progress)*
+  - `UNIQUE(user_id, attendance_date)`: two clicks on "check in" create two rows
+  - `UNIQUE(user_id, salary_month)`: generating a salary twice deducts the loan installment twice
+  - A pessimistic lock on the request row during review
+  - `working_hours` from `float` to `decimal`
+  - A single `getToday()` in local time: the night shift is recorded on yesterday's date
+  - Four missing indexes + replacing `DATE(column)` with a half-open range
+  - Pagination for the lists that return the whole table
+- [ ] **Module 15 — Training Recommendations**: suggest courses from recurring review gaps, with a human review before it reaches the employee
+- [ ] **Module 16 — Chatbot**: a chat assistant that calls the existing routes **with the user's own token**, so permissions work without an extra line
+- [ ] **Remaining technical debt:**
+  - Deductions are stored as one total, so only the loan installment can be broken out
+  - Opening the annual leave balances is still manual: it needs a scheduled job at the start of the year and on hiring
+  - `TASK_DUE_SOON` needs a scheduled daily job
+  - The report scope is still by department, not by person: tightening it needs changes in seven services
+- [ ] **Performance measurement**: load a large dataset, then measure with k6 before any optimization
+- [ ] **Redis**: a queue for payroll generation, distributed rate limiting, and refresh token storage
+- [ ] **Testing**: a complete Postman collection once the backend is finished
+- [ ] **Frontend**: ReactJS + Bootstrap based on the design files
 
 ---
 

@@ -16,7 +16,7 @@ export class CriterionDto {
   @IsInt()
   category_id!: number;
 
-  @ApiProperty({ example: 'دقة واكتمال المهام المسلَّمة' })
+  @ApiProperty({ example: 'Accuracy and completeness of delivered tasks' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)

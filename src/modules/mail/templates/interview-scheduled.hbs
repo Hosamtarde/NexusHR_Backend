@@ -1,25 +1,25 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
   </head>
   <body style="margin:0;padding:24px;background:#f4f5f7;font-family:Tahoma,Arial,sans-serif;">
     <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:8px;padding:32px;">
-      <h2 style="margin:0 0 16px;color:#1f2937;font-size:20px;">مرحباً {{applicantName}}،</h2>
+      <h2 style="margin:0 0 16px;color:#1f2937;font-size:20px;">Hello {{applicantName}},</h2>
       <p style="margin:0 0 16px;color:#374151;line-height:1.9;font-size:15px;">
         {{#if rescheduled}}
-        نود إعلامك بأنه تم تغيير موعد مقابلتك لوظيفة <strong>{{positionTitle}}</strong> لدى {{companyName}}.
+        We would like to let you know that your interview for the <strong>{{positionTitle}}</strong> position at {{companyName}} has been rescheduled.
         {{else}}
-        يسعدنا دعوتك لمقابلة شخصية لوظيفة <strong>{{positionTitle}}</strong> لدى {{companyName}}.
+        We are pleased to invite you to an interview for the <strong>{{positionTitle}}</strong> position at {{companyName}}.
         {{/if}}
       </p>
       <div style="margin:0 0 24px;padding:16px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;">
-        <p style="margin:0 0 8px;color:#374151;line-height:1.9;font-size:15px;"><strong>الموعد:</strong> {{interviewTime}}</p>
-        <p style="margin:0;color:#374151;line-height:1.9;font-size:15px;"><strong>رابط الاجتماع:</strong> <a href="{{meetingUrl}}" style="color:#2563eb;">{{meetingUrl}}</a></p>
+        <p style="margin:0 0 8px;color:#374151;line-height:1.9;font-size:15px;"><strong>Time:</strong> {{interviewTime}}</p>
+        <p style="margin:0;color:#374151;line-height:1.9;font-size:15px;"><strong>Meeting link:</strong> <a href="{{meetingUrl}}" style="color:#2563eb;">{{meetingUrl}}</a></p>
       </div>
-      <p style="margin:0 0 24px;color:#374151;line-height:1.9;font-size:15px;">يرجى الدخول عبر الرابط في الموعد المحدد. نتمنى لك التوفيق.</p>
+      <p style="margin:0 0 24px;color:#374151;line-height:1.9;font-size:15px;">Please join through the link at the scheduled time. We wish you the best of luck.</p>
       <div style="border-top:1px solid #e5e7eb;padding-top:16px;color:#9ca3af;font-size:13px;">
-        {{companyName}} — قسم الموارد البشرية
+        {{companyName}} — Human Resources
       </div>
     </div>
   </body>

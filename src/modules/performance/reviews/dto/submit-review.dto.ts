@@ -11,7 +11,7 @@ import { ScoreItemDto } from './score-item.dto';
 
 export class SubmitReviewDto {
   @ApiPropertyOptional({
-    example: 'أداء ممتاز خلال الربع، مع ملاحظة على الالتزام بالمواعيد.',
+    example: 'Excellent performance this quarter, with a note on punctuality.',
   })
   @IsOptional()
   @IsString()

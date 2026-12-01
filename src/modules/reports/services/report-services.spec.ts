@@ -74,7 +74,7 @@ describe('report services', () => {
         },
         {
           employee: 'Lina',
-          department: 'بدون قسم',
+          department: 'No department',
           presentDays: 0,
           lateDays: 0,
           absentDays: 0,
@@ -246,14 +246,14 @@ describe('report services', () => {
 
       expect(report.rows[2]).toEqual({
         employee: 'Lina',
-        department: 'بدون قسم',
+        department: 'No department',
         planName: 'Q4',
         reviewer: '—',
-        reviewStatus: 'بانتظار التقييم',
+        reviewStatus: 'Pending review',
         totalScore: null,
         finalPercentage: null,
       });
-      expect(report.rows[0].reviewStatus).toBe('مُسلَّم');
+      expect(report.rows[0].reviewStatus).toBe('Submitted');
       expect(values(report.summary)).toEqual([
         3,
         2,
@@ -420,7 +420,7 @@ describe('report services', () => {
           pendingReviews: 2,
         },
         {
-          department: 'بدون قسم',
+          department: 'No department',
           employees: 1,
           presentToday: 0,
           presenceRate: 0,

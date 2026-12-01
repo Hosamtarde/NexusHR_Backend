@@ -67,7 +67,7 @@ export class DashboardService {
         | 'pendingReviews',
     ) => {
       for (const item of list) {
-        const name = item.departmentName ?? 'بدون قسم';
+        const name = item.departmentName ?? 'No department';
 
         if (!departments.has(name)) {
           departments.set(name, {
@@ -120,52 +120,57 @@ export class DashboardService {
           });
 
     const summary = [
-      { label: 'موظفون نشطون', value: totalEmployees },
+      { label: 'Active employees', value: totalEmployees },
       {
-        label: 'حضور اليوم',
+        label: 'Present today',
         value:
           totalEmployees === 0
             ? '—'
             : `${totalPresent} (${Math.round((totalPresent / totalEmployees) * 1000) / 10}%)`,
       },
-      { label: 'طلبات معلّقة', value: totalOf('pendingRequests') },
-      { label: 'مهام متأخرة', value: totalOf('overdueTasks') },
-      { label: 'تقييمات معلّقة', value: totalOf('pendingReviews') },
+      { label: 'Pending requests', value: totalOf('pendingRequests') },
+      { label: 'Overdue tasks', value: totalOf('overdueTasks') },
+      { label: 'Pending reviews', value: totalOf('pendingReviews') },
     ];
 
     if (newApplications !== null) {
-      summary.push({ label: 'طلبات توظيف جديدة', value: newApplications });
+      summary.push({ label: 'New job applications', value: newApplications });
     }
 
     return {
-      title: 'لوحة المؤشرات',
+      title: 'Dashboard',
       period: { from: today, to: today },
       generatedAt: new Date().toISOString(),
       columns: [
-        { key: 'department', label: 'القسم', type: 'text', width: 22 },
-        { key: 'employees', label: 'الموظفون', type: 'number', width: 14 },
-        { key: 'presentToday', label: 'حضور اليوم', type: 'number', width: 14 },
+        { key: 'department', label: 'Department', type: 'text', width: 22 },
+        { key: 'employees', label: 'Employees', type: 'number', width: 14 },
+        {
+          key: 'presentToday',
+          label: 'Present today',
+          type: 'number',
+          width: 14,
+        },
         {
           key: 'presenceRate',
-          label: 'نسبة الحضور',
+          label: 'Attendance rate',
           type: 'percent',
           width: 14,
         },
         {
           key: 'pendingRequests',
-          label: 'طلبات معلّقة',
+          label: 'Pending requests',
           type: 'number',
           width: 16,
         },
         {
           key: 'overdueTasks',
-          label: 'مهام متأخرة',
+          label: 'Overdue tasks',
           type: 'number',
           width: 14,
         },
         {
           key: 'pendingReviews',
-          label: 'تقييمات معلّقة',
+          label: 'Pending reviews',
           type: 'number',
           width: 16,
         },

@@ -68,7 +68,7 @@ export class TasksReportService {
 
       return {
         employee: row.employee,
-        department: row.department ?? 'بدون قسم',
+        department: row.department ?? 'No department',
         totalTasks: total,
         completed,
         inProgress: total - completed,
@@ -84,37 +84,37 @@ export class TasksReportService {
     const totalOverdue = rows.reduce((sum, row) => sum + row.overdue, 0);
 
     return {
-      title: 'تقرير المهام',
+      title: 'Tasks Report',
       period: { from: query.from, to: query.to },
       generatedAt: new Date().toISOString(),
       columns: [
-        { key: 'employee', label: 'الموظف', type: 'text', width: 24 },
-        { key: 'department', label: 'القسم', type: 'text', width: 18 },
-        { key: 'totalTasks', label: 'عدد المهام', type: 'number', width: 14 },
-        { key: 'completed', label: 'منجزة', type: 'number', width: 12 },
-        { key: 'inProgress', label: 'قيد التنفيذ', type: 'number', width: 14 },
-        { key: 'overdue', label: 'متأخرة', type: 'number', width: 12 },
+        { key: 'employee', label: 'Employee', type: 'text', width: 24 },
+        { key: 'department', label: 'Department', type: 'text', width: 18 },
+        { key: 'totalTasks', label: 'Tasks', type: 'number', width: 14 },
+        { key: 'completed', label: 'Completed', type: 'number', width: 12 },
+        { key: 'inProgress', label: 'In progress', type: 'number', width: 14 },
+        { key: 'overdue', label: 'Overdue', type: 'number', width: 12 },
         {
           key: 'avgCompletion',
-          label: 'متوسط الإنجاز',
+          label: 'Average progress',
           type: 'percent',
           width: 16,
         },
         {
           key: 'completionRate',
-          label: 'نسبة الإتمام',
+          label: 'Completion rate',
           type: 'percent',
           width: 14,
         },
       ],
       rows,
       summary: [
-        { label: 'عدد الموظفين', value: rows.length },
-        { label: 'إجمالي المهام', value: totalTasks },
-        { label: 'منجزة بالكامل', value: totalCompleted },
-        { label: 'متأخرة', value: totalOverdue },
+        { label: 'Employees', value: rows.length },
+        { label: 'Total tasks', value: totalTasks },
+        { label: 'Fully completed', value: totalCompleted },
+        { label: 'Overdue', value: totalOverdue },
         {
-          label: 'نسبة الإتمام العامة',
+          label: 'Overall completion rate',
           value:
             totalTasks === 0
               ? '—'

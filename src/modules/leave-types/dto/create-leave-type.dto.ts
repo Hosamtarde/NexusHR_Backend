@@ -13,7 +13,7 @@ import {
 import { PaymentType } from '../../../common/enums/enums';
 
 export class CreateLeaveTypeDto {
-  @ApiProperty({ example: 'إجازة أمومة' })
+  @ApiProperty({ example: 'Maternity leave' })
   @IsString()
   @IsNotEmpty()
   @Length(2, 100)

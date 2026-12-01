@@ -40,7 +40,7 @@ export class ExcelService {
 
     sheet.mergeCells(2, 1, 2, lastColumn);
     const periodCell = sheet.getCell(2, 1);
-    periodCell.value = `الفترة: ${report.period.from} — ${report.period.to}   |   تاريخ الإصدار: ${report.generatedAt.slice(0, 10)}`;
+    periodCell.value = `Period: ${report.period.from} — ${report.period.to}   |   Issued on: ${report.generatedAt.slice(0, 10)}`;
     periodCell.font = { size: 10, color: { argb: MUTED_COLOR } };
     periodCell.alignment = { horizontal: 'right' };
 

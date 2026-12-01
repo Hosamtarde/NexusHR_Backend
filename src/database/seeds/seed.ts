@@ -1,4 +1,4 @@
-﻿import { NestFactory } from '@nestjs/core';
+import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../../app.module';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -12,25 +12,24 @@ const logger = new Logger('Seed');
 
 const CRITERIA_CATEGORIES = [
   {
-    category_name: 'ط¬ظˆط¯ط© ط§ظ„ط¹ظ…ظ„',
-    description: 'ط¯ظ‚ط© ظˆط§ظƒطھظ…ط§ظ„ ظ…ط§ ظٹظڈط³ظ„ظژظ‘ظ…',
+    category_name: 'Work quality',
+    description: 'Accuracy and completeness of delivered work',
   },
   {
-    category_name: 'ط§ظ„ط§ظ„طھط²ط§ظ… ط¨ط§ظ„ظ…ظˆط§ط¹ظٹط¯',
-    description: 'ط§ظ„طھط³ظ„ظٹظ… ظپظٹ ط§ظ„طھظˆط§ط±ظٹط® ط§ظ„ظ…طھظپظ‚ ط¹ظ„ظٹظ‡ط§',
+    category_name: 'Punctuality',
+    description: 'Delivery on the agreed dates',
   },
   {
-    category_name: 'ط§ظ„طھط¹ط§ظˆظ†',
-    description: 'ط§ظ„ط¹ظ…ظ„ ظ…ط¹ ط¨ط§ظ‚ظٹ ط£ط¹ط¶ط§ط، ط§ظ„ظ‚ط³ظ…',
+    category_name: 'Teamwork',
+    description: 'Working with the other members of the department',
   },
   {
-    category_name: 'ط§ظ„ظ…ط¨ط§ط¯ط±ط©',
-    description:
-      'ط§ظ‚طھط±ط§ط­ ط§ظ„طھط­ط³ظٹظ†ط§طھ ظˆظ…ط¹ط§ظ„ط¬ط© ط§ظ„ظ…ط´ظƒظ„ط§طھ ط¯ظˆظ† ط§ظ†طھط¸ط§ط±',
+    category_name: 'Initiative',
+    description: 'Proposing improvements and solving problems without waiting',
   },
   {
-    category_name: 'ط§ظ„ط§ظ†ط¶ط¨ط§ط·',
-    description: 'ط§ظ„ط­ط¶ظˆط± ظˆط§ظ„ط§ظ„طھط²ط§ظ… ط¨ط³ظٹط§ط³ط§طھ ط§ظ„ط¹ظ…ظ„',
+    category_name: 'Discipline',
+    description: 'Attendance and following the work policies',
   },
 ];
 

@@ -42,8 +42,8 @@ export class PerformanceListener {
         event.reviewerIds.map((userId) => ({
           user_id: userId,
           type: NotificationType.REVIEW_PENDING,
-          title: 'تقييمات بانتظارك',
-          message: `بدأت خطة "${event.planName}". عليك تعبئة تقييمات موظفي قسمك.`,
+          title: 'Reviews awaiting you',
+          message: `The plan "${event.planName}" has started. Please complete the reviews of the employees in your department.`,
           link: `/performance/reviews/pending`,
         })),
       );
@@ -61,8 +61,8 @@ export class PerformanceListener {
       await this.notificationsService.create({
         user_id: event.reviewedUserId,
         type: NotificationType.REVIEW_SUBMITTED,
-        title: 'صدرت نتيجة تقييمك',
-        message: `نتيجتك في "${event.planName}" هي ${event.percentage}%.`,
+        title: 'Your review result is ready',
+        message: `Your result in "${event.planName}" is ${event.percentage}%.`,
         link: `/performance/reviews/${event.reviewId}`,
       });
     } catch (error) {
@@ -79,8 +79,8 @@ export class PerformanceListener {
       await this.notificationsService.create({
         user_id: event.reviewerId,
         type: NotificationType.REVIEW_REOPENED,
-        title: 'أُعيد فتح تقييم',
-        message: `أعادت الموارد البشرية فتح تقييم ${event.employeeName} في "${event.planName}". إجاباتك السابقة محفوظة.`,
+        title: 'A review was reopened',
+        message: `HR reopened the review of ${event.employeeName} in "${event.planName}". Your previous answers are kept.`,
         link: `/performance/reviews/${event.reviewId}`,
       });
     } catch (error) {

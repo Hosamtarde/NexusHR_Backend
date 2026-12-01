@@ -58,7 +58,7 @@ describe('RecipientsService', () => {
       last_name: 'Ali',
     });
     await expect(service.getName(7)).resolves.toBe('Eyad Ali');
-    await expect(service.getName(8)).resolves.toBe('موظف');
+    await expect(service.getName(8)).resolves.toBe('Employee');
   });
 
   it('returns the mail contact or null', async () => {

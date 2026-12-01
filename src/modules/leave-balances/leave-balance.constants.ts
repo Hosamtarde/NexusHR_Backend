@@ -4,10 +4,10 @@ export const SERVICE_TIERS = [
   { minYears: 5, maxYears: Infinity, days: 26 },
 ] as const;
 
-/** الحد الأقصى لما يُرحَّل من سنة إلى التي تليها */
+/** Maximum number of days carried over from one year to the next */
 export const CARRY_OVER_CAP = 10;
 
-/** موظف عُيّن خلال السنة يأخذ رصيداً بالتناسب مع أشهر عمله */
+/** An employee hired during the year gets a balance prorated to the months worked */
 export const PRORATE_FIRST_YEAR = true;
 
 export const LOW_LEAVE_BALANCE_THRESHOLD = 3;

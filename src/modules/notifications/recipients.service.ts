@@ -20,7 +20,7 @@ export class RecipientsService {
       where: { user_id: userId },
       select: { first_name: true, last_name: true },
     });
-    return user ? `${user.first_name} ${user.last_name}` : 'موظف';
+    return user ? `${user.first_name} ${user.last_name}` : 'Employee';
   }
 
   async getContact(
