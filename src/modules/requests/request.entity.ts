@@ -5,12 +5,15 @@ import {
   ManyToOne,
   JoinColumn,
   CreateDateColumn,
+  Index,
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 import { RequestType, RequestStatus } from '../../common/enums/enums';
 import { LeaveTypeEntity } from '../leave-types/leave-type.entity';
 
 @Entity('requests')
+@Index('idx_requests_user_status', ['user_id', 'request_status'])
+@Index('idx_requests_status_created', ['request_status', 'created_at'])
 export class RequestEntity {
   @PrimaryGeneratedColumn()
   request_id!: number;

@@ -197,27 +197,21 @@ describe('Attendance and pagination (integration)', () => {
       expect(all[0].user.password).toBeUndefined();
     });
 
-    // TODO: known bug. NotificationsService.findMine orders by created_at
-    // only. Rows written by one createMany share the same timestamp, so the
-    // page boundaries are not stable: some rows repeat, others never show.
-    it.failing(
-      'walks every notification once when many share the same timestamp',
-      async () => {
-        const notifications = ctx.moduleRef.get(NotificationsService);
-        await notifications.createMany(
-          Array.from({ length: 25 }, (_, i) => ({
-            user_id: org.employee.user_id,
-            type: NotificationType.TASK_ASSIGNED,
-            title: `n${i}`,
-            message: 'm',
-          })),
-        );
-        const { all, total } = await pageThrough((page) =>
-          notifications.findMine(org.employee.user_id, { page, limit: 10 }),
-        );
-        expect(total).toBe(25);
-        expect(new Set(all.map((n) => n.notification_id)).size).toBe(25);
-      },
-    );
+    it('walks every notification once when many share the same timestamp', async () => {
+      const notifications = ctx.moduleRef.get(NotificationsService);
+      await notifications.createMany(
+        Array.from({ length: 25 }, (_, i) => ({
+          user_id: org.employee.user_id,
+          type: NotificationType.TASK_ASSIGNED,
+          title: `n${i}`,
+          message: 'm',
+        })),
+      );
+      const { all, total } = await pageThrough((page) =>
+        notifications.findMine(org.employee.user_id, { page, limit: 10 }),
+      );
+      expect(total).toBe(25);
+      expect(new Set(all.map((n) => n.notification_id)).size).toBe(25);
+    });
   });
 });

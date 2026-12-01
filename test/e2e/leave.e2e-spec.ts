@@ -250,10 +250,19 @@ describe('Leave flow (e2e)', () => {
     await review(org.hr, 999999, 'approved').expect(404);
   });
 
-  // TODO: known bug. The review DTO accepts "pending" as a decision.
-  it.failing('rejects a review that sets the status to pending', async () => {
+  it('rejects a review that sets the status to pending', async () => {
     const created = await submitPermission(org.employee2).expect(201);
-    await review(org.manager, idOf(created), 'pending').expect(400);
+    const res = await review(org.manager, idOf(created), 'pending').expect(400);
+    expect(message(res)).toBe(
+      'status must be one of the following values: approved, rejected',
+    );
+    const stored = await api
+      .by(org.employee2, 'get', `/requests/${idOf(created)}`)
+      .expect(200);
+    expect(data(stored)).toMatchObject({
+      request_status: 'pending',
+      reviewed_by: null,
+    });
   });
 
   it('answers an invalid year with 400 on every endpoint that reads it', async () => {

@@ -5,6 +5,7 @@ import {
   OneToOne,
   JoinColumn,
   ManyToOne,
+  Index,
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 import { DepartmentEntity } from '../departments/department.entity';
@@ -26,11 +27,15 @@ export class EmployeeProfileEntity {
   @JoinColumn({ name: 'department_id' })
   department!: DepartmentEntity;
 
+  @Index('idx_profiles_reports_to')
   @Column({ type: 'int', nullable: true })
   reports_to!: number | null;
 
   @ManyToOne(() => UserEntity, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'reports_to' })
+  @JoinColumn({
+    name: 'reports_to',
+    foreignKeyConstraintName: 'fk_profiles_reports_to',
+  })
   manager!: UserEntity | null;
 
   @Column({ length: 100 })

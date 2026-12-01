@@ -8,6 +8,7 @@ import {
 import { RecruitmentStatus } from '../../common/enums/enums';
 
 @Index(['submission_date'])
+@Index('idx_recruitment_status', ['application_status'])
 @Entity('recruitment')
 export class RecruitmentEntity {
   @PrimaryGeneratedColumn()

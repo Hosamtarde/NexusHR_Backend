@@ -235,7 +235,7 @@ export class DashboardService {
         .leftJoin(
           'tasks',
           't',
-          't.task_id = at.task_id AND t.deadline < CURDATE()',
+          "t.task_id = at.task_id AND t.deadline < CURDATE() AND t.task_status <> 'cancelled'",
         )
         .addSelect(
           'SUM(CASE WHEN t.task_id IS NOT NULL AND at.completion_percentage < 100 THEN 1 ELSE 0 END)',

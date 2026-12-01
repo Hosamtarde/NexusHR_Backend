@@ -115,9 +115,7 @@ describe('Recruitment (e2e)', () => {
       await apply({ ...form, email: 'not-an-email' }, pdf).expect(400);
     });
 
-    // TODO: known bug. Multer stores the upload before the form is validated,
-    // so a valid PDF sent with an invalid form stays in uploads/ forever.
-    it.failing('does not keep the CV when the form is invalid', async () => {
+    it('does not keep the CV when the form is invalid', async () => {
       const count = listUploads().length;
       await apply({ ...form, email: 'still-not-an-email' }, pdf).expect(400);
       expect(listUploads()).toHaveLength(count);

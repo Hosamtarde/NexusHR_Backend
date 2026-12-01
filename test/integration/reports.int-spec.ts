@@ -366,9 +366,7 @@ describe('Reports against MySQL with known data (integration)', () => {
       expect(report.rows).toHaveLength(2);
     });
 
-    // TODO: known bug. The tasks report (and the dashboard) counts a
-    // cancelled task past its deadline as overdue; task_status is ignored.
-    it.failing('does not count a cancelled task as overdue', async () => {
+    it('does not count a cancelled task as overdue', async () => {
       const report = await build();
       const ehab = report.rows.find((row) => row.employee === 'Ehab Test');
       expect(ehab?.overdue).toBe(1);
@@ -457,6 +455,20 @@ describe('Reports against MySQL with known data (integration)', () => {
       });
       await factory.application();
       await factory.application({ status: RecruitmentStatus.REJECTED });
+    });
+
+    it('never counts a cancelled task as overdue on the dashboard', async () => {
+      await factory.task({
+        assignedBy: org.manager.user_id,
+        deadline: '2026-01-05',
+        status: TaskStatus.CANCELLED,
+        assignees: [{ userId: org.employee.user_id, completion: 0 }],
+      });
+      const report = await ctx.moduleRef.get(DashboardService).build(ALL);
+      const engineering = report.rows.find(
+        (r) => r.department === 'Engineering',
+      );
+      expect(engineering?.overdueTasks).toBe(1);
     });
 
     it('counts today per department for HR, with company-wide applications', async () => {

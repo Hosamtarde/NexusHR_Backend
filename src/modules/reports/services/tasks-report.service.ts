@@ -43,7 +43,7 @@ export class TasksReportService {
         'completed',
       )
       .addSelect(
-        'SUM(CASE WHEN a.completion_percentage = 100 THEN 0 WHEN t.deadline < CURDATE() THEN 1 ELSE 0 END)',
+        "SUM(CASE WHEN a.completion_percentage = 100 THEN 0 WHEN t.task_status = 'cancelled' THEN 0 WHEN t.deadline < CURDATE() THEN 1 ELSE 0 END)",
         'overdue',
       )
       .addSelect('AVG(a.completion_percentage)', 'avgCompletion')

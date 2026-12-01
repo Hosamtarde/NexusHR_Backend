@@ -99,7 +99,7 @@ describe('NotificationsService', () => {
       await service.findMine(7, { page: 1, limit: 10 });
       expect(repo.findAndCount.mock.calls[0][0]).toMatchObject({
         where: { user_id: 7, is_read: false },
-        order: { created_at: 'DESC' },
+        order: { created_at: 'DESC', notification_id: 'DESC' },
       });
       expect(repo.findAndCount.mock.calls[1][0]).toMatchObject({
         where: { user_id: 7 },

@@ -67,7 +67,9 @@ export class TasksListener {
   @OnEvent(NOTIFICATION_EVENTS.TASK_STATUS_CHANGED)
   async onStatusChanged(event: TaskStatusEvent) {
     try {
-      const label = STATUS_LABELS[event.status] ?? event.status;
+      // TaskStatus.TODO is "to-do"; the label table uses "todo"
+      const label =
+        STATUS_LABELS[event.status.replace('-', '')] ?? event.status;
 
       await this.notificationsService.createMany(
         event.userIds.map((userId) => ({

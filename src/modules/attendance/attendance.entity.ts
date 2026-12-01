@@ -5,11 +5,15 @@ import {
   ManyToOne,
   JoinColumn,
   Index,
+  Unique,
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 import { AttendanceStatus } from '../../common/enums/enums';
 
-@Index(['user_id', 'attendance_date'], { unique: true })
+// report index (AddReportIndexes) and one record per user and day
+// (AddDataIntegrityConstraints)
+@Index('IDX_ea65ccd7b401c87400170af2d8', ['user_id', 'attendance_date'])
+@Unique('uq_attendance_user_date', ['user_id', 'attendance_date'])
 @Entity('attendance_records')
 export class AttendanceEntity {
   @PrimaryGeneratedColumn()

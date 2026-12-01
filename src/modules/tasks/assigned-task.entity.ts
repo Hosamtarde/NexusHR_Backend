@@ -5,11 +5,13 @@ import {
   ManyToOne,
   JoinColumn,
   CreateDateColumn,
+  Index,
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 import { TaskEntity } from './task.entity';
 
 @Entity('assigned_tasks')
+@Index('idx_assigned_tasks_task', ['task_id'])
 export class AssignedTaskEntity {
   @PrimaryColumn()
   user_id!: number;

@@ -164,9 +164,7 @@ describe('notification listeners', () => {
       expect(sink.stored[0].message).toBe(`أصبحت المهمة "Report" ${label}.`);
     });
 
-    // TODO: known bug. STATUS_LABELS uses the key "todo" but TaskStatus.TODO
-    // is "to-do", so the raw value leaks into the Arabic message.
-    it.failing('uses a readable label for the to-do status', async () => {
+    it('uses a readable label for the to-do status', async () => {
       await listener().onStatusChanged({
         taskId: 4,
         title: 'Report',

@@ -209,6 +209,12 @@ export class RequestsService {
         throw new NotFoundException(`Request #${id} not found`);
       }
 
+      if (dto.status === RequestStatus.PENDING) {
+        throw new BadRequestException(
+          'A review must approve or reject the request',
+        );
+      }
+
       if (!isPending(request.request_status)) {
         this.logger.warn(
           `Review rejected: request #${id} already ${request.request_status}`,
