@@ -19,8 +19,9 @@ export function hasScopeOver(
 }
 
 /**
- * Assignees a manager may not give work to: everyone outside the manager's
- * reporting line (direct and indirect reports). HR may assign anyone.
+ * Assignees a manager may not give work to: everyone who is neither the
+ * manager himself nor in his reporting line (direct and indirect reports).
+ * HR may assign anyone.
  */
 export function assigneesOutsideScope(
   role: Role,

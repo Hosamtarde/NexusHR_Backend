@@ -258,9 +258,13 @@ export class TasksService {
     if (role === Role.HR_ADMIN) {
       return;
     }
-    const teamIds = (await this.orgChartService.getSubtreeIds(actorId)).filter(
-      (id) => id !== actorId,
-    );
+    // the reporting line plus the manager himself
+    const teamIds = [
+      ...new Set([
+        actorId,
+        ...(await this.orgChartService.getSubtreeIds(actorId)),
+      ]),
+    ];
     const outside = assigneesOutsideScope(role, assigneeIds, teamIds);
     if (outside.length) {
       throw new ForbiddenException(

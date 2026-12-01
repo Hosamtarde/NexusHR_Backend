@@ -193,6 +193,13 @@ describe('Tasks (e2e)', () => {
     );
   });
 
+  it('lets a manager assign a task to himself', async () => {
+    await api
+      .by(org.manager, 'post', '/tasks')
+      .send(newTask([org.manager.user_id, org.employee.user_id]))
+      .expect(201);
+  });
+
   it('lets HR assign a task to anyone', async () => {
     await api
       .by(org.hr, 'post', '/tasks')

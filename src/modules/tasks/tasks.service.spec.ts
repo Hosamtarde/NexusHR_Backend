@@ -157,10 +157,20 @@ describe('TasksService', () => {
       expect(events).toEqual([]);
     });
 
-    it('refuses a manager assigning the task to himself', async () => {
+    it('lets a manager assign the task to himself and his team', async () => {
       subtree = [2, 7];
       await expect(
+        service.create(2, newTask([2, 7]), Role.MANAGER),
+      ).resolves.toBeDefined();
+    });
+
+    it('lets a manager without a profile assign the task to himself', async () => {
+      subtree = [];
+      await expect(
         service.create(2, newTask([2]), Role.MANAGER),
+      ).resolves.toBeDefined();
+      await expect(
+        service.create(2, newTask([7]), Role.MANAGER),
       ).rejects.toThrow(ForbiddenException);
     });
 

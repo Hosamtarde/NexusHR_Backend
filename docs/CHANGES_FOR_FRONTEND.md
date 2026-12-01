@@ -13,7 +13,7 @@
 | `POST /employees`, `PUT /employees/:id` with an unknown `department_id` | 500 | 400 `Department #<id> does not exist` |
 | `POST /tasks`, `PUT /tasks/:id` with duplicate `assigned_user_ids` | 500 | 400 `assigned_user_ids must not contain duplicates` |
 | `POST /tasks`, `PUT /tasks/:id` with unknown or inactive `assigned_user_ids` | 500 | 400 `These assignees do not exist or are inactive: <ids>` |
-| `POST /tasks`, `PUT /tasks/:id` by a manager assigning someone outside their reporting line | 201 / 200 | 403 `You can only assign tasks to people who report to you. Not in your team: <ids>` (HR may assign anyone) |
+| `POST /tasks`, `PUT /tasks/:id` by a manager assigning someone who is neither themself nor in their reporting line | 201 / 200 | 403 `You can only assign tasks to people who report to you. Not in your team: <ids>` (a manager may still assign themself; HR may assign anyone) |
 | `GET /leave-balances/me?year=…`, `POST /leave-balances/calculate?year=…` with an invalid year (e.g. `abc`, `1999`) | 500 | 400 `year must be a whole number between 2000 and 2100` |
 | `POST /attendance/check-in` sent twice at the same moment | second one 500 | second one 400 `You have already checked in today` (same as a normal repeat) |
 | `PUT /requests/:id/review` with `status: "pending"` | 200 (request stayed pending but got a reviewer) | 400 `status must be one of the following values: approved, rejected` |
