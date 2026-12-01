@@ -109,7 +109,7 @@ describe('Reports against MySQL with known data (integration)', () => {
           r.attendanceRate,
         ]),
       ).toEqual([
-        ['Hala Test', 'بدون قسم', 0, 0, 0, 0, 0, 0],
+        ['Hala Test', 'No department', 0, 0, 0, 0, 0, 0],
         ['Ehab Test', 'Engineering', 1, 0, 1, 1, 8, 50],
         ['Eyad Test', 'Engineering', 2, 1, 0, 0, 23.5, 100],
         ['Majd Test', 'Engineering', 0, 0, 0, 0, 0, 0],
@@ -487,7 +487,7 @@ describe('Reports against MySQL with known data (integration)', () => {
       ).toEqual([
         ['Engineering', 4, 2, 50, 2, 1, 0],
         ['Sales', 2, 0, 0, 1, 0, 1],
-        ['بدون قسم', 1, 0, 0, 0, 0, 0],
+        ['No department', 1, 0, 0, 0, 0, 0],
       ]);
       expect(values(report)).toEqual([7, '2 (28.6%)', 3, 1, 1, 1]);
     });

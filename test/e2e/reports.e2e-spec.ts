@@ -100,7 +100,7 @@ describe('Reports (e2e)', () => {
       const workbook = new Workbook();
       await workbook.xlsx.load(res.body as never);
       const sheet = workbook.getWorksheet('Report')!;
-      expect(sheet.getCell(1, 1).text).toBe('تقرير الحضور والغياب');
+      expect(sheet.getCell(1, 1).text).toBe('Attendance Report');
       expect(sheet.rowCount).toBeGreaterThan(7);
     });
 

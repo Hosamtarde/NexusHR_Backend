@@ -84,7 +84,7 @@ describe('PdfService', () => {
 
   it('shows the empty state when there are no rows', async () => {
     await new PdfService().build(report(3, 0));
-    expect(browser.pages[0].html).toContain('لا توجد بيانات ضمن هذه الفترة');
+    expect(browser.pages[0].html).toContain('No data in this period');
   });
 
   it('switches to landscape for wide reports', async () => {
