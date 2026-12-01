@@ -79,14 +79,17 @@ describe('TasksService', () => {
   });
 
   describe('create', () => {
+    const newTask = (assignees: number[]) => ({
+      task_title: 'Prepare report',
+      description: 'Q4',
+      deadline: '2026-12-01',
+      task_priority: TaskPriority.HIGH,
+      assigned_user_ids: assignees,
+    });
+
     it('creates a to-do task with one 0% assignment per employee and notifies them', async () => {
-      const saved = await service.create(2, {
-        task_title: 'Prepare report',
-        description: 'Q4',
-        deadline: '2026-12-01',
-        task_priority: TaskPriority.HIGH,
-        assigned_user_ids: [7, 8],
-      });
+      subtree = [2, 7, 8];
+      const saved = await service.create(2, newTask([7, 8]), Role.MANAGER);
 
       expect(saved).toMatchObject({
         task_id: 4,
@@ -108,6 +111,50 @@ describe('TasksService', () => {
           },
         },
       ]);
+    });
+  });
+
+  describe('assignee scope', () => {
+    const newTask = (assignees: number[]) => ({
+      task_title: 'T',
+      description: 'D',
+      deadline: '2026-12-01',
+      task_priority: TaskPriority.LOW,
+      assigned_user_ids: assignees,
+    });
+
+    it('refuses a manager assigning someone outside the reporting line', async () => {
+      subtree = [2, 7];
+      await expect(
+        service.create(2, newTask([7, 9]), Role.MANAGER),
+      ).rejects.toThrow(
+        'You can only assign tasks to people who report to you. Not in your team: 9',
+      );
+      expect(created).toEqual([]);
+      expect(events).toEqual([]);
+    });
+
+    it('refuses a manager assigning the task to himself', async () => {
+      subtree = [2, 7];
+      await expect(
+        service.create(2, newTask([2]), Role.MANAGER),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('lets HR assign anyone', async () => {
+      await expect(
+        service.create(1, newTask([7, 9]), Role.HR_ADMIN),
+      ).resolves.toBeDefined();
+    });
+
+    it('checks new assignees sent with an update', async () => {
+      subtree = [2, 7, 8];
+      await expect(
+        service.update(4, { assigned_user_ids: [9] }, 2, Role.MANAGER),
+      ).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.update(4, { assigned_user_ids: [7] }, 2, Role.MANAGER),
+      ).resolves.toBeDefined();
     });
   });
 

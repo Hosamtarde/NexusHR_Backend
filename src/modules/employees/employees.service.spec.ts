@@ -1,6 +1,8 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EmployeesService } from './employees.service';
+import { AUTH_EVENTS } from '../../common/events/auth-events';
 import { EmploymentType, Role } from '../../common/enums/enums';
 import { UserEntity } from '../users/user.entity';
 import { repoStub, RepoStub, flushPromises } from '../../../test/support/unit';
@@ -10,6 +12,7 @@ describe('EmployeesService', () => {
   let profiles: RepoStub;
   let saved: { entity: string; value: Record<string, unknown> }[];
   let chat: { calls: unknown[][] };
+  let accessChanged: unknown[];
   let service: EmployeesService;
 
   const dto = {
@@ -62,11 +65,17 @@ describe('EmployeesService', () => {
         return Promise.resolve();
       },
     };
+    accessChanged = [];
+    const emitter = new EventEmitter2();
+    emitter.on(AUTH_EVENTS.USER_ACCESS_CHANGED, (event) =>
+      accessChanged.push(event),
+    );
     service = new EmployeesService(
       users as never,
       profiles as never,
       dataSource as never,
       provisioning as never,
+      emitter,
     );
   });
 
@@ -168,6 +177,12 @@ describe('EmployeesService', () => {
       expect(users.remove).not.toHaveBeenCalled();
       expect(profiles.remove).not.toHaveBeenCalled();
       expect(chat.calls).toEqual([['deactivate', 31]]);
+    });
+
+    it('tells the auth layer so cached sessions of the user are dropped', async () => {
+      profiles.findOne.mockResolvedValue({ user_id: 31 });
+      await service.remove(31);
+      expect(accessChanged).toEqual([{ userId: 31 }]);
     });
 
     it('returns 404 for an unknown employee', async () => {

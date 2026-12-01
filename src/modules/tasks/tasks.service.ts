@@ -16,7 +16,11 @@ import { buildPaginatedResult } from '../../common/helpers/pagination.helper';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NOTIFICATION_EVENTS } from '../../common/events/notification-events';
 import { OrgChartService } from '../org-chart/org-chart.service';
-import { canManageTask, canViewTask } from './task-access.helper';
+import {
+  assigneesOutsideScope,
+  canManageTask,
+  canViewTask,
+} from './task-access.helper';
 
 @Injectable()
 export class TasksService {
@@ -30,7 +34,13 @@ export class TasksService {
     private readonly orgChartService: OrgChartService,
   ) {}
 
-  async create(assignedBy: number, dto: CreateTaskDto): Promise<TaskEntity> {
+  async create(
+    assignedBy: number,
+    dto: CreateTaskDto,
+    role: Role,
+  ): Promise<TaskEntity> {
+    await this.assertAssigneesInScope(assignedBy, role, dto.assigned_user_ids);
+
     const savedTask = await this.dataSource.transaction<TaskEntity>(
       async (manager) => {
         const task = manager.create(TaskEntity, {
@@ -132,6 +142,9 @@ export class TasksService {
   ): Promise<TaskEntity> {
     const task = await this.findTaskOrFail(id);
     await this.assertCanManage(task, actorId, role);
+    if (dto.assigned_user_ids) {
+      await this.assertAssigneesInScope(actorId, role, dto.assigned_user_ids);
+    }
 
     Object.assign(task, {
       task_title: dto.task_title ?? task.task_title,
@@ -207,6 +220,25 @@ export class TasksService {
     const task = await this.findTaskOrFail(id);
     await this.assertCanManage(task, actorId, role);
     await this.tasksRepository.remove(task);
+  }
+
+  private async assertAssigneesInScope(
+    actorId: number,
+    role: Role,
+    assigneeIds: number[],
+  ): Promise<void> {
+    if (role === Role.HR_ADMIN) {
+      return;
+    }
+    const teamIds = (await this.orgChartService.getSubtreeIds(actorId)).filter(
+      (id) => id !== actorId,
+    );
+    const outside = assigneesOutsideScope(role, assigneeIds, teamIds);
+    if (outside.length) {
+      throw new ForbiddenException(
+        `You can only assign tasks to people who report to you. Not in your team: ${outside.join(', ')}`,
+      );
+    }
   }
 
   private async findTaskOrFail(id: number): Promise<TaskEntity> {

@@ -30,6 +30,8 @@ import { Role } from '../../common/enums/enums';
 import { EmployeeCard } from './interfaces/employee-card.interface';
 import { getToday } from '../../common/utils/date.util';
 import { ChatProvisioningService } from '../rocketchat/chat-provisioning.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { AUTH_EVENTS } from '../../common/events/auth-events';
 
 @Injectable()
 export class EmployeesService {
@@ -42,6 +44,7 @@ export class EmployeesService {
     private readonly employeeProfilesRepository: Repository<EmployeeProfileEntity>,
     private readonly dataSource: DataSource,
     private readonly chatProvisioning: ChatProvisioningService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async create(dto: CreateEmployeeDto): Promise<EmployeeProfileEntity> {
@@ -158,6 +161,9 @@ export class EmployeesService {
     const profile = await this.findOne(userId);
     await this.usersRepository.update(profile.user_id, { status: false });
     this.logger.log(`Employee #${profile.user_id} deactivated (soft delete)`);
+    this.eventEmitter.emit(AUTH_EVENTS.USER_ACCESS_CHANGED, {
+      userId: profile.user_id,
+    });
 
     void this.chatProvisioning.deactivateEmployee(profile.user_id);
   }

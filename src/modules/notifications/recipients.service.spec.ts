@@ -15,25 +15,39 @@ describe('RecipientsService', () => {
   });
 
   describe('getApproverIds', () => {
-    it('sends requests to the department manager', async () => {
-      profiles.findOne.mockResolvedValue({ department: { manager_id: 2 } });
+    const managedBy = (manager: Record<string, unknown> | null) =>
+      profiles.findOne.mockResolvedValue({ user_id: 7, manager });
+
+    it('sends requests to the direct manager in the reporting line', async () => {
+      managedBy({ user_id: 2, role: Role.MANAGER, status: true });
       await expect(service.getApproverIds(7)).resolves.toEqual([2]);
+      expect(profiles.findOne.mock.calls[0][0]).toMatchObject({
+        relations: { manager: true },
+      });
     });
 
-    it('falls back to every active HR admin without a department manager', async () => {
-      profiles.findOne.mockResolvedValue({ department: null });
+    it('sends them to an HR admin who is the direct manager', async () => {
+      managedBy({ user_id: 1, role: Role.HR_ADMIN, status: true });
+      await expect(service.getApproverIds(7)).resolves.toEqual([1]);
+    });
+
+    it('falls back to every active HR admin when the person above cannot review', async () => {
+      managedBy({ user_id: 6, role: Role.EMPLOYEE, status: true });
       await expect(service.getApproverIds(7)).resolves.toEqual([1, 4]);
       expect(users.find.mock.calls[0][0]).toMatchObject({
         where: { role: Role.HR_ADMIN, status: true },
       });
     });
 
-    it('sends a manager own request to HR, not back to them', async () => {
-      profiles.findOne.mockResolvedValue({ department: { manager_id: 2 } });
-      await expect(service.getApproverIds(2)).resolves.toEqual([1, 4]);
+    it('falls back to HR when the manager is deactivated', async () => {
+      managedBy({ user_id: 2, role: Role.MANAGER, status: false });
+      await expect(service.getApproverIds(7)).resolves.toEqual([1, 4]);
     });
 
-    it('falls back to HR for someone without a profile', async () => {
+    it('falls back to HR at the top of the chart or without a profile', async () => {
+      managedBy(null);
+      await expect(service.getApproverIds(7)).resolves.toEqual([1, 4]);
+      profiles.findOne.mockResolvedValue(null);
       await expect(service.getApproverIds(7)).resolves.toEqual([1, 4]);
     });
   });

@@ -57,20 +57,32 @@ describe('JwtStrategy.validate', () => {
     expect(lookups).toBe(2);
   });
 
-  it('keeps accepting a just-deactivated account until its cache entry expires', async () => {
-    // Documents the trade-off of the cache: a deactivation or role change
-    // takes up to 30 seconds to apply to tokens already in use.
+  it('stops accepting a deactivated account as soon as the change is announced', async () => {
     jest.useFakeTimers({ now: new Date('2026-11-30T10:00:00Z') });
     await strategy.validate(payload);
     user.status = false;
 
-    await expect(strategy.validate(payload)).resolves.toMatchObject({
-      user_id: 5,
-    });
+    strategy.evict({ userId: 5 });
 
-    jest.setSystemTime(new Date('2026-11-30T10:00:31Z'));
     await expect(strategy.validate(payload)).rejects.toThrow(
       'Account is inactive or does not exist',
     );
+  });
+
+  it('uses the new role right after a role change is announced', async () => {
+    await strategy.validate(payload);
+    user.role = Role.EMPLOYEE;
+    strategy.evict({ userId: 5 });
+    await expect(strategy.validate(payload)).resolves.toMatchObject({
+      role: Role.EMPLOYEE,
+    });
+    expect(lookups).toBe(2);
+  });
+
+  it('keeps other users cached when one is evicted', async () => {
+    await strategy.validate(payload);
+    strategy.evict({ userId: 99 });
+    await strategy.validate(payload);
+    expect(lookups).toBe(1);
   });
 });

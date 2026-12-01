@@ -183,17 +183,22 @@ describe('Tasks (e2e)', () => {
       .expect(400);
   });
 
-  // TODO: known bug. Task creation does not check the assignees against the
-  // manager's reporting line, so a manager can assign work to anyone.
-  it.failing(
-    'forbids a manager from assigning a task outside the team',
-    async () => {
-      await api
-        .by(org.manager, 'post', '/tasks')
-        .send(newTask([org.outsider.user_id]))
-        .expect(403);
-    },
-  );
+  it('forbids a manager from assigning a task outside the team', async () => {
+    const res = await api
+      .by(org.manager, 'post', '/tasks')
+      .send(newTask([org.employee.user_id, org.outsider.user_id]))
+      .expect(403);
+    expect(message(res)).toBe(
+      `You can only assign tasks to people who report to you. Not in your team: ${org.outsider.user_id}`,
+    );
+  });
+
+  it('lets HR assign a task to anyone', async () => {
+    await api
+      .by(org.hr, 'post', '/tasks')
+      .send(newTask([org.outsider.user_id, org.employee.user_id]))
+      .expect(201);
+  });
 
   // TODO: known bug. assigned_tasks has no ON DELETE CASCADE, so deleting
   // any task with an assignee fails with a 500.
@@ -228,6 +233,7 @@ describe('Tasks (e2e)', () => {
       (await api.by(org.manager, 'post', '/tasks').send(newTask([999999])))
         .status,
     ];
-    expect(statuses).toEqual([500, 500, 500]);
+    // the unknown id is outside the manager team, so the scope check answers
+    expect(statuses).toEqual([500, 500, 403]);
   });
 });

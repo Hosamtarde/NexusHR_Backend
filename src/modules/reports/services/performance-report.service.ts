@@ -8,6 +8,7 @@ import { ReviewStatus } from '../../../common/enums/enums';
 import { ReportQueryDto } from '../dto/report-query.dto';
 import { ReportResult } from '../interfaces/report-result.interface';
 import { ReportScope } from '../interfaces/report-scope.interface';
+import { applyReportScope } from '../report-scope.helper';
 
 interface ReviewRow {
   employee: string;
@@ -60,11 +61,7 @@ export class PerformanceReportService {
       .addOrderBy('d.department_name', 'ASC')
       .addOrderBy('u.first_name', 'ASC');
 
-    if (scope.departmentIds) {
-      builder.andWhere('p.department_id IN (:...departmentIds)', {
-        departmentIds: scope.departmentIds,
-      });
-    }
+    applyReportScope(builder, scope);
 
     const raw = await builder.getRawMany<ReviewRow>();
 

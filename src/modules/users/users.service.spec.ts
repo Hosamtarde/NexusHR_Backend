@@ -1,5 +1,6 @@
 import { NotFoundException, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { UsersService } from './users.service';
 import { ChatCredentialsService } from '../rocketchat/chat-credentials.service';
 
@@ -22,6 +23,7 @@ describe('UsersService password changes', () => {
     service = new UsersService(
       repository as never,
       chat as unknown as ChatCredentialsService,
+      new EventEmitter2(),
     );
   });
 

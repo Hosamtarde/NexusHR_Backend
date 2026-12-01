@@ -2,6 +2,11 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
+import { OnEvent } from '@nestjs/event-emitter';
+import {
+  AUTH_EVENTS,
+  type UserAccessChangedEvent,
+} from '../../common/events/auth-events';
 import { UsersService } from '../users/users.service';
 import { Role } from '../../common/enums/enums';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
@@ -28,6 +33,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       ignoreExpiration: false,
       secretOrKey: config.getOrThrow<string>('JWT_SECRET'),
     });
+  }
+
+  /** Deactivation or a role change must apply to tokens already in use. */
+  @OnEvent(AUTH_EVENTS.USER_ACCESS_CHANGED)
+  evict(event: UserAccessChangedEvent): void {
+    this.cache.delete(event.userId);
   }
 
   async validate(payload: {

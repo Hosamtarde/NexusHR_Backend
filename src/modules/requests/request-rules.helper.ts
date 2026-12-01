@@ -57,6 +57,17 @@ export function reviewDenialReason(facts: RequestAccessFacts): ReviewDenial {
   return isInScope ? null : 'out_of_scope';
 }
 
+/**
+ * The one rule for who may review a request: HR, or a manager whose
+ * reporting line contains the requester (never the requester). Used by the
+ * review itself and to choose who is notified of a new request.
+ */
+export function canReviewRequest(facts: RequestAccessFacts): boolean {
+  const isReviewerRole =
+    facts.role === Role.HR_ADMIN || facts.role === Role.MANAGER;
+  return isReviewerRole && reviewDenialReason(facts) === null;
+}
+
 export function clampToMonth(
   startDate: string,
   endDate: string,

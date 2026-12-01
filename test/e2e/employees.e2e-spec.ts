@@ -184,15 +184,9 @@ describe('Employees lifecycle (e2e)', () => {
       ]);
     });
 
-    // TODO: known gap. JwtStrategy caches each user for 30 seconds, so an
-    // access token already in use keeps working for up to 30 seconds after
-    // the account is deactivated.
-    it.failing(
-      'rejects the access token of the deleted employee right away',
-      async () => {
-        await api.call('get', '/auth/me', employeeToken).expect(401);
-      },
-    );
+    it('rejects the access token of the deleted employee right away', async () => {
+      await api.call('get', '/auth/me', employeeToken).expect(401);
+    });
   });
 
   it('records the HR changes in the activity log', async () => {

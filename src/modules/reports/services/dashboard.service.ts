@@ -10,6 +10,7 @@ import { PerformanceReviewEntity } from '../../performance/reviews/performance-r
 import { RecruitmentEntity } from '../../recruitment/recruitment.entity';
 import { ReportResult } from '../interfaces/report-result.interface';
 import { ReportScope } from '../interfaces/report-scope.interface';
+import { applyReportScope } from '../report-scope.helper';
 import { getToday } from '../../../common/utils/date.util';
 
 interface CountByDepartment {
@@ -111,11 +112,12 @@ export class DashboardService {
     const totalEmployees = totalOf('employees');
     const totalPresent = totalOf('presentToday');
 
-    const newApplications = scope.departmentIds
-      ? null
-      : await this.recruitmentRepository.count({
-          where: { application_status: 'pending' as never },
-        });
+    const newApplications =
+      scope.departmentIds || scope.userIds
+        ? null
+        : await this.recruitmentRepository.count({
+            where: { application_status: 'pending' as never },
+          });
 
     const summary = [
       { label: 'موظفون نشطون', value: totalEmployees },
@@ -190,11 +192,7 @@ export class DashboardService {
   }
 
   private scoped(builder: ReturnType<typeof this.base>, scope: ReportScope) {
-    if (scope.departmentIds) {
-      builder.andWhere('p.department_id IN (:...departmentIds)', {
-        departmentIds: scope.departmentIds,
-      });
-    }
+    applyReportScope(builder, scope);
 
     return builder.getRawMany<CountByDepartment>();
   }

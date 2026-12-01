@@ -19,6 +19,7 @@ import {
   RecruitmentStatus,
   RequestStatus,
   RequestType,
+  Role,
   TaskPriority,
 } from '../../src/common/enums/enums';
 
@@ -56,7 +57,7 @@ describe('Domain events to notifications, mail and chat (integration)', () => {
     ).map((n) => n.type);
 
   describe('requests', () => {
-    it('notifies the department manager of a new request, live as well', async () => {
+    it('notifies the direct manager of a new request, live as well', async () => {
       const request = await ctx.moduleRef
         .get(RequestsService)
         .create(org.employee.user_id, {
@@ -79,26 +80,21 @@ describe('Domain events to notifications, mail and chat (integration)', () => {
       );
     });
 
-    // TODO: known bug. New requests are announced to the department manager,
-    // but only the reporting-line manager may review them. For an employee in
-    // a department managed by someone other than their direct manager, the
-    // notification goes to someone who gets 403 on review.
-    it.failing(
-      'notifies the manager who is allowed to review the request',
-      async () => {
-        await ctx.moduleRef
-          .get(RequestsService)
-          .create(org.sameDeptPeer.user_id, {
-            request_type: RequestType.PERMISSION,
-            reason: 'Doctor',
-          });
-        await waitFor(async () => {
-          expect(await notificationsOf(org.otherManager.user_id)).toEqual([
-            NotificationType.REQUEST_SUBMITTED,
-          ]);
+    // sameDeptPeer works in Engineering but reports to otherManager
+    it('notifies the manager who is allowed to review the request', async () => {
+      await ctx.moduleRef
+        .get(RequestsService)
+        .create(org.sameDeptPeer.user_id, {
+          request_type: RequestType.PERMISSION,
+          reason: 'Doctor',
         });
-      },
-    );
+      await waitFor(async () => {
+        expect(await notificationsOf(org.otherManager.user_id)).toEqual([
+          NotificationType.REQUEST_SUBMITTED,
+        ]);
+      });
+      expect(await notificationsOf(org.manager.user_id)).toEqual([]);
+    });
 
     it('notifies and mails the employee after approval, with a low balance warning', async () => {
       const type = await factory.leaveType({
@@ -143,13 +139,17 @@ describe('Domain events to notifications, mail and chat (integration)', () => {
 
   it('notifies every assignee of a new task and the assigner when all finish', async () => {
     const tasks = ctx.moduleRef.get(TasksService);
-    const task = await tasks.create(org.manager.user_id, {
-      task_title: 'Inventory',
-      description: 'Count',
-      deadline: '2030-01-01',
-      task_priority: TaskPriority.LOW,
-      assigned_user_ids: [org.employee.user_id, org.employee2.user_id],
-    });
+    const task = await tasks.create(
+      org.manager.user_id,
+      {
+        task_title: 'Inventory',
+        description: 'Count',
+        deadline: '2030-01-01',
+        task_priority: TaskPriority.LOW,
+        assigned_user_ids: [org.employee.user_id, org.employee2.user_id],
+      },
+      Role.MANAGER,
+    );
     await tasks.updateCompletion(task.task_id, org.employee.user_id, 100);
     await tasks.updateCompletion(task.task_id, org.employee2.user_id, 100);
     await waitFor(async () => {

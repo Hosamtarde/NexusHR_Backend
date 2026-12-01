@@ -38,7 +38,7 @@ export class TasksController {
   @Post()
   @Roles(Role.MANAGER, Role.HR_ADMIN)
   create(@CurrentUser() user: JwtUser, @Body() dto: CreateTaskDto) {
-    return this.tasksService.create(user.user_id, dto);
+    return this.tasksService.create(user.user_id, dto, user.role);
   }
 
   @Get()

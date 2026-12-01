@@ -28,7 +28,7 @@ import {
   TaskStatus,
 } from '../../src/common/enums/enums';
 
-const ALL: ReportScope = { departmentIds: null };
+const ALL: ReportScope = { departmentIds: null, userIds: null };
 const range = (from: string, to: string) => ({ from, to }) as ReportQueryDto;
 const values = (report: ReportResult) => report.summary.map((s) => s.value);
 const column = (report: ReportResult, key: string) =>
@@ -39,6 +39,7 @@ describe('Reports against MySQL with known data (integration)', () => {
   let factory: Factory;
   let org: Org;
   let engineeringOnly: ReportScope;
+  let managerTeam: ReportScope;
 
   beforeAll(async () => {
     ctx = await createIntegrationContext();
@@ -55,7 +56,15 @@ describe('Reports against MySQL with known data (integration)', () => {
     await cleanDatabase(ctx.dataSource);
     factory = new Factory(ctx.dataSource);
     org = await factory.org();
-    engineeringOnly = { departmentIds: [org.engineering.department_id] };
+    engineeringOnly = {
+      departmentIds: [org.engineering.department_id],
+      userIds: null,
+    };
+    // what ReportScopeGuard builds for "manager": his reporting line only
+    managerTeam = {
+      departmentIds: null,
+      userIds: [org.employee.user_id, org.employee2.user_id],
+    };
   });
 
   describe('attendance report', () => {
@@ -471,19 +480,26 @@ describe('Reports against MySQL with known data (integration)', () => {
       expect(values(report)).toEqual([7, '2 (28.6%)', 3, 1, 1, 1]);
     });
 
-    // TODO: known bug. Manager reports are scoped by the departments their
-    // team belongs to, not by the reporting line used everywhere else, so a
-    // manager sees colleagues in the same department who report to someone
-    // else (sameDeptPeer here). Same for attendance, leave, performance and
-    // tasks reports.
-    it.failing('limits a manager to the reporting subtree', async () => {
+    it('limits a manager to the reporting line', async () => {
       const report = await ctx.moduleRef
         .get(DashboardService)
-        .build(engineeringOnly);
+        .build(managerTeam);
       const engineering = report.rows.find(
         (r) => r.department === 'Engineering',
       );
-      expect(engineering?.employees).toBe(3); // manager + 2 direct reports
+      // the two direct reports; not sameDeptPeer, not the manager himself
+      expect(engineering?.employees).toBe(2);
+      expect(report.rows).toHaveLength(1);
+    });
+
+    it('keeps the attendance report of a manager to the reporting line', async () => {
+      const report = await ctx.moduleRef
+        .get(AttendanceReportService)
+        .build(range('2026-01-01', '2026-12-31'), managerTeam);
+      expect(column(report, 'employee').sort()).toEqual([
+        'Ehab Test',
+        'Eyad Test',
+      ]);
     });
   });
 });

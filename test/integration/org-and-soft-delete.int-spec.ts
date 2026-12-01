@@ -192,7 +192,7 @@ describe('Org chart and soft delete (integration)', () => {
     it('drops the employee from the dashboard head count', async () => {
       const report = await ctx.moduleRef
         .get(DashboardService)
-        .build({ departmentIds: null });
+        .build({ departmentIds: null, userIds: null });
       const engineering = report.rows.find(
         (r) => r.department === 'Engineering',
       );
@@ -247,12 +247,31 @@ describe('Org chart and soft delete (integration)', () => {
       expect(page.data.map((r) => r.user_id)).toContain(org.employee.user_id);
     });
 
-    // TODO: known gap. The org chart queries have no status filter, so a
-    // deactivated employee still shows in the list and tree and still counts
-    // as a direct report of their manager.
-    it.failing('hides deactivated employees from the org chart', async () => {
+    it('hides deactivated employees from the org chart list', async () => {
       const list = await orgChart.getList({ managerId: org.manager.user_id });
       expect(list.data.map((p) => p.userId)).toEqual([org.employee2.user_id]);
+      expect(list.total).toBe(1);
+      const manager = (await orgChart.getList({ q: 'Majd' })).data[0];
+      expect(manager.directReportsCount).toBe(1);
+    });
+
+    it('hides them from the tree and its report counts', async () => {
+      const tree = await orgChart.getChart(org.manager.user_id);
+      expect(tree.children.map((c) => c.userId)).toEqual([
+        org.employee2.user_id,
+      ]);
+      expect(tree.directReportsCount).toBe(1);
+    });
+
+    it('hides them from the circle of a colleague', async () => {
+      const circle = await orgChart.getCircle(org.employee2.user_id);
+      expect(circle.peers).toEqual([]);
+    });
+
+    it('keeps them in the reporting line used for permissions', async () => {
+      expect(await orgChart.getSubtreeIds(org.manager.user_id)).toContain(
+        org.employee.user_id,
+      );
     });
   });
 });
