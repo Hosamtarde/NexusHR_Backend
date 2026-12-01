@@ -35,8 +35,8 @@ export class InterviewListener {
     await this.mailService.send(
       event.email,
       event.rescheduled
-        ? `تم تغيير موعد مقابلتك \u2014 ${event.position}`
-        : `دعوة لمقابلة شخصية \u2014 ${event.position}`,
+        ? `Your interview was rescheduled \u2014 ${event.position}`
+        : `Interview invitation \u2014 ${event.position}`,
       'interview-scheduled',
       {
         applicantName: event.applicantName,
@@ -61,9 +61,9 @@ export class InterviewListener {
           user_id: userId,
           type: NotificationType.INTERVIEW_SCHEDULED,
           title: event.rescheduled
-            ? 'تم تغيير موعد مقابلة'
-            : 'مقابلة جديدة مجدولة',
-          message: `مقابلة ${event.applicantName} لوظيفة ${event.position} بتاريخ ${when}. رابط الغرفة: ${event.meetingUrl}`,
+            ? 'Interview rescheduled'
+            : 'New interview scheduled',
+          message: `Interview with ${event.applicantName} for the ${event.position} position on ${when}. Room link: ${event.meetingUrl}`,
           link: `/recruitment/${event.applicationId}`,
         })),
       );

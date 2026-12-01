@@ -6,9 +6,9 @@ export const TOTAL_WEIGHT = 100;
 
 /** Word for each point on the default scale, so the UI shows meaning, not a bare number. */
 export const RATING_LABELS: Record<number, string> = {
-  1: 'ضعيف',
-  2: 'بحاجة إلى تحسين',
-  3: 'مقبول',
-  4: 'جيد',
-  5: 'ممتاز',
+  1: 'Poor',
+  2: 'Needs improvement',
+  3: 'Acceptable',
+  4: 'Good',
+  5: 'Excellent',
 };

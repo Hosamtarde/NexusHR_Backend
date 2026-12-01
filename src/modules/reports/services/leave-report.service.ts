@@ -63,7 +63,7 @@ export class LeaveReportService {
 
       return {
         employee: row.employee,
-        department: row.department ?? 'بدون قسم',
+        department: row.department ?? 'No department',
         leaveType: row.leaveType,
         entitled: Math.round(entitled * 10) / 10,
         usedDays: Math.round(used * 10) / 10,
@@ -79,32 +79,32 @@ export class LeaveReportService {
     ).length;
 
     return {
-      title: 'تقرير أرصدة الإجازات',
+      title: 'Leave Balances Report',
       period: { from: query.from, to: query.to },
       generatedAt: new Date().toISOString(),
       columns: [
-        { key: 'employee', label: 'الموظف', type: 'text', width: 24 },
-        { key: 'department', label: 'القسم', type: 'text', width: 18 },
-        { key: 'leaveType', label: 'نوع الإجازة', type: 'text', width: 20 },
-        { key: 'entitled', label: 'الرصيد المستحق', type: 'number', width: 16 },
-        { key: 'usedDays', label: 'المستهلك', type: 'number', width: 14 },
-        { key: 'remaining', label: 'المتبقي', type: 'number', width: 14 },
+        { key: 'employee', label: 'Employee', type: 'text', width: 24 },
+        { key: 'department', label: 'Department', type: 'text', width: 18 },
+        { key: 'leaveType', label: 'Leave type', type: 'text', width: 20 },
+        { key: 'entitled', label: 'Entitled', type: 'number', width: 16 },
+        { key: 'usedDays', label: 'Used', type: 'number', width: 14 },
+        { key: 'remaining', label: 'Remaining', type: 'number', width: 14 },
         {
           key: 'usageRate',
-          label: 'نسبة الاستهلاك',
+          label: 'Usage rate',
           type: 'percent',
           width: 16,
         },
       ],
       rows,
       summary: [
-        { label: 'السنة', value: year },
-        { label: 'عدد الأرصدة', value: rows.length },
+        { label: 'Year', value: year },
+        { label: 'Balances', value: rows.length },
         {
-          label: `أرصدة متبقّيها ${LOW_LEAVE_BALANCE_THRESHOLD} أيام أو أقل`,
+          label: `Balances with ${LOW_LEAVE_BALANCE_THRESHOLD} days or fewer left`,
           value: runningLow,
         },
-        { label: 'موظفون بلا أرصدة محسوبة', value: missing },
+        { label: 'Employees without a computed balance', value: missing },
       ],
     };
   }

@@ -29,8 +29,8 @@ export class PayrollListener {
       await this.notificationsService.create({
         user_id: event.userId,
         type: NotificationType.PAYSLIP_GENERATED,
-        title: 'كشف راتبك جاهز',
-        message: `صافي راتب شهر ${event.salaryMonth} هو ${event.netSalary}.`,
+        title: 'Your payslip is ready',
+        message: `Your net salary for ${event.salaryMonth} is ${event.netSalary}.`,
         link: `/payroll/${event.payrollId}`,
       });
     } catch (error) {
@@ -47,8 +47,8 @@ export class PayrollListener {
       await this.notificationsService.create({
         user_id: event.userId,
         type: NotificationType.LOAN_INSTALMENT_PAID,
-        title: 'خُصم قسط سلفة',
-        message: `خُصم قسط بقيمة ${event.amount} من راتب شهر ${event.salaryMonth}.`,
+        title: 'Loan installment deducted',
+        message: `An installment of ${event.amount} was deducted from your salary for ${event.salaryMonth}.`,
       });
     } catch (error) {
       this.logger.error(

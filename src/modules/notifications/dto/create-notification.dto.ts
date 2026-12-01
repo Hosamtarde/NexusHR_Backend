@@ -18,13 +18,15 @@ export class CreateNotificationDto {
   @IsEnum(NotificationType)
   type!: NotificationType;
 
-  @ApiProperty({ example: 'تمت الموافقة على طلب الإجازة' })
+  @ApiProperty({ example: 'Leave request approved' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
   title!: string;
 
-  @ApiProperty({ example: 'وافق خالد منصور على إجازتك من 5 إلى 8 أكتوبر.' })
+  @ApiProperty({
+    example: 'Khaled Mansour approved your leave from October 5 to 8.',
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)

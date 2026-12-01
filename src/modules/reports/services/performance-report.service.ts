@@ -21,8 +21,8 @@ interface ReviewRow {
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  pending: 'بانتظار التقييم',
-  submitted: 'مُسلَّم',
+  pending: 'Pending review',
+  submitted: 'Submitted',
 };
 
 @Injectable()
@@ -67,7 +67,7 @@ export class PerformanceReportService {
 
     const rows = raw.map((row) => ({
       employee: row.employee,
-      department: row.department ?? 'بدون قسم',
+      department: row.department ?? 'No department',
       planName: row.planName,
       reviewer: row.reviewer ?? '—',
       reviewStatus: STATUS_LABELS[row.reviewStatus] ?? row.reviewStatus,
@@ -94,33 +94,38 @@ export class PerformanceReportService {
     ).length;
 
     return {
-      title: 'تقرير تقييم الأداء',
+      title: 'Performance Review Report',
       period: { from: query.from, to: query.to },
       generatedAt: new Date().toISOString(),
       columns: [
-        { key: 'employee', label: 'الموظف', type: 'text', width: 22 },
-        { key: 'department', label: 'القسم', type: 'text', width: 16 },
-        { key: 'planName', label: 'خطة التقييم', type: 'text', width: 24 },
-        { key: 'reviewer', label: 'المُقيِّم', type: 'text', width: 20 },
-        { key: 'reviewStatus', label: 'الحالة', type: 'text', width: 16 },
-        { key: 'totalScore', label: 'الدرجة', type: 'number', width: 12 },
-        { key: 'finalPercentage', label: 'النسبة', type: 'percent', width: 12 },
+        { key: 'employee', label: 'Employee', type: 'text', width: 22 },
+        { key: 'department', label: 'Department', type: 'text', width: 16 },
+        { key: 'planName', label: 'Review plan', type: 'text', width: 24 },
+        { key: 'reviewer', label: 'Reviewer', type: 'text', width: 20 },
+        { key: 'reviewStatus', label: 'Status', type: 'text', width: 16 },
+        { key: 'totalScore', label: 'Score', type: 'number', width: 12 },
+        {
+          key: 'finalPercentage',
+          label: 'Percentage',
+          type: 'percent',
+          width: 12,
+        },
       ],
       rows,
       summary: [
-        { label: 'عدد التقييمات', value: rows.length },
-        { label: 'مُسلَّمة', value: submitted },
-        { label: 'بانتظار التقييم', value: rows.length - submitted },
+        { label: 'Reviews', value: rows.length },
+        { label: 'Submitted', value: submitted },
+        { label: 'Pending review', value: rows.length - submitted },
         {
-          label: 'متوسط النتائج',
+          label: 'Average result',
           value: average === null ? '—' : `${average}%`,
         },
         {
-          label: 'أعلى نتيجة',
+          label: 'Highest result',
           value: scored.length === 0 ? '—' : `${Math.max(...scored)}%`,
         },
         {
-          label: 'أدنى نتيجة',
+          label: 'Lowest result',
           value: scored.length === 0 ? '—' : `${Math.min(...scored)}%`,
         },
       ],

@@ -84,39 +84,44 @@ export class RecruitmentReportService {
     const accepted = totalOf('accepted');
 
     return {
-      title: 'تقرير التوظيف',
+      title: 'Recruitment Report',
       period: { from: query.from, to: query.to },
       generatedAt: new Date().toISOString(),
       columns: [
-        { key: 'position', label: 'الوظيفة', type: 'text', width: 28 },
-        { key: 'total', label: 'إجمالي الطلبات', type: 'number', width: 16 },
-        { key: 'pending', label: 'قيد المراجعة', type: 'number', width: 14 },
+        { key: 'position', label: 'Position', type: 'text', width: 28 },
+        {
+          key: 'total',
+          label: 'Total applications',
+          type: 'number',
+          width: 16,
+        },
+        { key: 'pending', label: 'Under review', type: 'number', width: 14 },
         {
           key: 'shortlisted',
-          label: 'القائمة المختصرة',
+          label: 'Shortlisted',
           type: 'number',
           width: 18,
         },
-        { key: 'interview', label: 'مقابلة', type: 'number', width: 12 },
-        { key: 'accepted', label: 'مقبول', type: 'number', width: 12 },
-        { key: 'rejected', label: 'مرفوض', type: 'number', width: 12 },
+        { key: 'interview', label: 'Interview', type: 'number', width: 12 },
+        { key: 'accepted', label: 'Accepted', type: 'number', width: 12 },
+        { key: 'rejected', label: 'Rejected', type: 'number', width: 12 },
         {
           key: 'acceptanceRate',
-          label: 'نسبة القبول',
+          label: 'Acceptance rate',
           type: 'percent',
           width: 14,
         },
       ],
       rows,
       summary: [
-        { label: 'عدد الوظائف', value: rows.length },
-        { label: 'إجمالي الطلبات', value: total },
-        { label: 'وصلوا للقائمة المختصرة', value: totalOf('shortlisted') },
-        { label: 'وصلوا للمقابلة', value: totalOf('interview') },
-        { label: 'مقبولون', value: accepted },
-        { label: 'مرفوضون', value: totalOf('rejected') },
+        { label: 'Positions', value: rows.length },
+        { label: 'Total applications', value: total },
+        { label: 'Reached the shortlist', value: totalOf('shortlisted') },
+        { label: 'Reached an interview', value: totalOf('interview') },
+        { label: 'Accepted', value: accepted },
+        { label: 'Rejected', value: totalOf('rejected') },
         {
-          label: 'نسبة القبول العامة',
+          label: 'Overall acceptance rate',
           value:
             total === 0
               ? '—'
