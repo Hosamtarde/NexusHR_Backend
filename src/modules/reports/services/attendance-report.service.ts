@@ -6,6 +6,7 @@ import { AttendanceEntity } from '../../attendance/attendance.entity';
 import { ReportQueryDto } from '../dto/report-query.dto';
 import { ReportResult } from '../interfaces/report-result.interface';
 import { ReportScope } from '../interfaces/report-scope.interface';
+import { applyReportScope } from '../report-scope.helper';
 
 interface AttendanceRow {
   employee: string;
@@ -65,11 +66,7 @@ export class AttendanceReportService {
       .orderBy('d.department_name', 'ASC')
       .addOrderBy('u.first_name', 'ASC');
 
-    if (scope.departmentIds) {
-      builder.andWhere('p.department_id IN (:...departmentIds)', {
-        departmentIds: scope.departmentIds,
-      });
-    }
+    applyReportScope(builder, scope);
 
     const raw = await builder.getRawMany<AttendanceRow>();
 

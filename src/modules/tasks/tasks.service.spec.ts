@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { TasksService } from './tasks.service';
 import { Role, TaskPriority, TaskStatus } from '../../common/enums/enums';
@@ -12,6 +16,8 @@ describe('TasksService', () => {
   let events: { name: string; payload: Record<string, unknown> }[];
   let subtree: number[];
   let assignees: { user_id: number; completion_percentage: number }[];
+  let deleted: [string, unknown][];
+  let activeUsers: number[];
   let service: TasksService;
 
   const task = {
@@ -57,9 +63,26 @@ describe('TasksService', () => {
         );
       },
     };
+    deleted = [];
+    activeUsers = [1, 2, 5, 7, 8, 9];
+    const txManager = {
+      ...manager,
+      delete: (entity: { name: string }, where: unknown) => {
+        deleted.push([entity.name, where]);
+        return Promise.resolve();
+      },
+    };
     const dataSource = {
-      transaction: (work: (m: typeof manager) => Promise<unknown>) =>
-        work(manager),
+      transaction: (work: (m: typeof txManager) => Promise<unknown>) =>
+        work(txManager),
+      getRepository: () => ({
+        find: ({ where }: { where: { user_id: { value: number[] } } }) =>
+          Promise.resolve(
+            where.user_id.value
+              .filter((id) => activeUsers.includes(id))
+              .map((id) => ({ user_id: id })),
+          ),
+      }),
     };
     const emitter = new EventEmitter2();
     emitter.onAny((name, payload) =>
@@ -79,14 +102,17 @@ describe('TasksService', () => {
   });
 
   describe('create', () => {
+    const newTask = (assignees: number[]) => ({
+      task_title: 'Prepare report',
+      description: 'Q4',
+      deadline: '2026-12-01',
+      task_priority: TaskPriority.HIGH,
+      assigned_user_ids: assignees,
+    });
+
     it('creates a to-do task with one 0% assignment per employee and notifies them', async () => {
-      const saved = await service.create(2, {
-        task_title: 'Prepare report',
-        description: 'Q4',
-        deadline: '2026-12-01',
-        task_priority: TaskPriority.HIGH,
-        assigned_user_ids: [7, 8],
-      });
+      subtree = [2, 7, 8];
+      const saved = await service.create(2, newTask([7, 8]), Role.MANAGER);
 
       expect(saved).toMatchObject({
         task_id: 4,
@@ -108,6 +134,78 @@ describe('TasksService', () => {
           },
         },
       ]);
+    });
+  });
+
+  describe('assignee scope', () => {
+    const newTask = (assignees: number[]) => ({
+      task_title: 'T',
+      description: 'D',
+      deadline: '2026-12-01',
+      task_priority: TaskPriority.LOW,
+      assigned_user_ids: assignees,
+    });
+
+    it('refuses a manager assigning someone outside the reporting line', async () => {
+      subtree = [2, 7];
+      await expect(
+        service.create(2, newTask([7, 9]), Role.MANAGER),
+      ).rejects.toThrow(
+        'You can only assign tasks to people who report to you. Not in your team: 9',
+      );
+      expect(created).toEqual([]);
+      expect(events).toEqual([]);
+    });
+
+    it('lets a manager assign the task to himself and his team', async () => {
+      subtree = [2, 7];
+      await expect(
+        service.create(2, newTask([2, 7]), Role.MANAGER),
+      ).resolves.toBeDefined();
+    });
+
+    it('lets a manager without a profile assign the task to himself', async () => {
+      subtree = [];
+      await expect(
+        service.create(2, newTask([2]), Role.MANAGER),
+      ).resolves.toBeDefined();
+      await expect(
+        service.create(2, newTask([7]), Role.MANAGER),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('rejects unknown or inactive assignees with 400 before the scope check', async () => {
+      subtree = [2, 7];
+      await expect(
+        service.create(2, newTask([7, 999]), Role.MANAGER),
+      ).rejects.toThrow(
+        new BadRequestException(
+          'These assignees do not exist or are inactive: 999',
+        ),
+      );
+      expect(created).toEqual([]);
+    });
+
+    it('rejects duplicate assignees with 400', async () => {
+      await expect(
+        service.create(1, newTask([7, 7]), Role.HR_ADMIN),
+      ).rejects.toThrow('assigned_user_ids must not contain duplicates');
+    });
+
+    it('lets HR assign anyone', async () => {
+      await expect(
+        service.create(1, newTask([7, 9]), Role.HR_ADMIN),
+      ).resolves.toBeDefined();
+    });
+
+    it('checks new assignees sent with an update', async () => {
+      subtree = [2, 7, 8];
+      await expect(
+        service.update(4, { assigned_user_ids: [9] }, 2, Role.MANAGER),
+      ).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.update(4, { assigned_user_ids: [7] }, 2, Role.MANAGER),
+      ).resolves.toBeDefined();
     });
   });
 
@@ -257,16 +355,19 @@ describe('TasksService', () => {
   });
 
   describe('remove', () => {
-    it('lets the assigner delete the task', async () => {
+    it('deletes the assignments and the task together', async () => {
       await service.remove(4, 2, Role.MANAGER);
-      expect(tasks.remove.mock.calls[0][0]).toMatchObject({ task_id: 4 });
+      expect(deleted).toEqual([
+        ['AssignedTaskEntity', { task_id: 4 }],
+        ['TaskEntity', { task_id: 4 }],
+      ]);
     });
 
     it('forbids an employee from deleting it', async () => {
       await expect(service.remove(4, 7, Role.EMPLOYEE)).rejects.toThrow(
         ForbiddenException,
       );
-      expect(tasks.remove).not.toHaveBeenCalled();
+      expect(deleted).toEqual([]);
     });
   });
 });

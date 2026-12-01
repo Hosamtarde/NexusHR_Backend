@@ -1,6 +1,7 @@
 import { PaymentType, RequestStatus, Role } from '../../common/enums/enums';
 import {
   canAccessRequest,
+  canReviewRequest,
   clampToMonth,
   countLeaveDays,
   datesInSpan,
@@ -243,6 +244,29 @@ describe('request-rules.helper', () => {
     it('lists a single day span as one entry', () => {
       const span = clampToMonth('2026-05-07', '2026-05-07', '2026-05');
       expect(datesInSpan(span!)).toEqual(['2026-05-07']);
+    });
+  });
+
+  describe('canReviewRequest', () => {
+    const facts = (role: Role, isInScope: boolean, ownerId = 7) => ({
+      role,
+      actorId: 2,
+      ownerId,
+      isInScope,
+    });
+
+    it('allows HR and a manager with the requester in the reporting line', () => {
+      expect(canReviewRequest(facts(Role.HR_ADMIN, false))).toBe(true);
+      expect(canReviewRequest(facts(Role.MANAGER, true))).toBe(true);
+    });
+
+    it('refuses a manager outside the line and anyone on their own request', () => {
+      expect(canReviewRequest(facts(Role.MANAGER, false))).toBe(false);
+      expect(canReviewRequest(facts(Role.MANAGER, true, 2))).toBe(false);
+    });
+
+    it('never lets an employee review, even with people under them', () => {
+      expect(canReviewRequest(facts(Role.EMPLOYEE, true))).toBe(false);
     });
   });
 });

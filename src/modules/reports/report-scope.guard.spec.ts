@@ -38,7 +38,7 @@ describe('ReportScopeGuard', () => {
   it('gives HR the whole company by default', async () => {
     await expect(run(Role.HR_ADMIN)).resolves.toEqual({
       allowed: true,
-      scope: { departmentIds: null },
+      scope: { departmentIds: null, userIds: null },
     });
   });
 
@@ -48,11 +48,18 @@ describe('ReportScopeGuard', () => {
     });
   });
 
-  it('limits a manager to the departments of the reporting subtree', async () => {
+  it('limits a manager to the reporting line, without himself', async () => {
     subtree = [5, 6, 9, 12];
     await expect(run(Role.MANAGER)).resolves.toMatchObject({
-      scope: { departmentIds: [2, 3] },
+      scope: { departmentIds: null, userIds: [6, 9, 12] },
     });
+  });
+
+  it('refuses a manager whose only member of the subtree is himself', async () => {
+    subtree = [5];
+    await expect(run(Role.MANAGER)).rejects.toThrow(
+      'No employees report to you, so no report scope applies to you',
+    );
   });
 
   it('lets a manager pick one of those departments', async () => {

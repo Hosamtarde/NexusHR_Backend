@@ -7,6 +7,7 @@ import { DepartmentEntity } from '../../departments/department.entity';
 import { ReportQueryDto } from '../dto/report-query.dto';
 import { ReportResult } from '../interfaces/report-result.interface';
 import { ReportScope } from '../interfaces/report-scope.interface';
+import { applyReportScope } from '../report-scope.helper';
 
 interface TaskRow {
   employee: string;
@@ -42,7 +43,7 @@ export class TasksReportService {
         'completed',
       )
       .addSelect(
-        'SUM(CASE WHEN a.completion_percentage = 100 THEN 0 WHEN t.deadline < CURDATE() THEN 1 ELSE 0 END)',
+        "SUM(CASE WHEN a.completion_percentage = 100 THEN 0 WHEN t.task_status = 'cancelled' THEN 0 WHEN t.deadline < CURDATE() THEN 1 ELSE 0 END)",
         'overdue',
       )
       .addSelect('AVG(a.completion_percentage)', 'avgCompletion')
@@ -57,11 +58,7 @@ export class TasksReportService {
       .orderBy('d.department_name', 'ASC')
       .addOrderBy('u.first_name', 'ASC');
 
-    if (scope.departmentIds) {
-      builder.andWhere('p.department_id IN (:...departmentIds)', {
-        departmentIds: scope.departmentIds,
-      });
-    }
+    applyReportScope(builder, scope);
 
     const raw = await builder.getRawMany<TaskRow>();
 

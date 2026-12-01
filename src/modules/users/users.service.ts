@@ -13,6 +13,8 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { Role } from '../../common/enums/enums';
 import { ChatCredentialsService } from '../rocketchat/chat-credentials.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { AUTH_EVENTS } from '../../common/events/auth-events';
 
 @Injectable()
 export class UsersService {
@@ -22,6 +24,7 @@ export class UsersService {
     @InjectRepository(UserEntity)
     private readonly usersRepository: Repository<UserEntity>,
     private readonly chatCredentials: ChatCredentialsService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async findByEmailWithPassword(email: string): Promise<UserEntity | null> {
@@ -69,6 +72,7 @@ export class UsersService {
 
     user.role = role;
     const saved = await this.usersRepository.save(user);
+    this.eventEmitter.emit(AUTH_EVENTS.USER_ACCESS_CHANGED, { userId });
 
     this.logger.log(`User #${userId} role changed to ${role} by #${actorId}`);
 

@@ -1,6 +1,8 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { UsersService } from './users.service';
+import { AUTH_EVENTS } from '../../common/events/auth-events';
 import { Role } from '../../common/enums/enums';
 import { chainStub, repoStub, RepoStub } from '../../../test/support/unit';
 
@@ -8,6 +10,7 @@ import { chainStub, repoStub, RepoStub } from '../../../test/support/unit';
 describe('UsersService rules', () => {
   let repo: RepoStub;
   let service: UsersService;
+  let accessChanged: unknown[];
   let stored: Record<string, unknown>;
 
   beforeEach(async () => {
@@ -31,7 +34,12 @@ describe('UsersService rules', () => {
       () => chainStub({ getOne: stored }).builder,
     );
     const chat = { syncPassword: () => Promise.resolve(true) };
-    service = new UsersService(repo as never, chat as never);
+    accessChanged = [];
+    const emitter = new EventEmitter2();
+    emitter.on(AUTH_EVENTS.USER_ACCESS_CHANGED, (event) =>
+      accessChanged.push(event),
+    );
+    service = new UsersService(repo as never, chat as never, emitter);
   });
 
   describe('lookups', () => {
@@ -70,9 +78,15 @@ describe('UsersService rules', () => {
       expect(repo.save).not.toHaveBeenCalled();
     });
 
-    it('saves the new role', async () => {
+    it('saves the new role and drops cached sessions of the user', async () => {
       const result = await service.updateRole(3, Role.MANAGER, 1);
       expect(result.role).toBe(Role.MANAGER);
+      expect(accessChanged).toEqual([{ userId: 3 }]);
+    });
+
+    it('does not announce anything when the role is unchanged', async () => {
+      await service.updateRole(3, Role.EMPLOYEE, 1);
+      expect(accessChanged).toEqual([]);
     });
 
     it('throws 404 for an unknown user', async () => {

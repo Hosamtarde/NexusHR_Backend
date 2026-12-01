@@ -5,11 +5,13 @@ import {
   CreateDateColumn,
   ManyToOne,
   JoinColumn,
+  Index,
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 import { ActivityAction } from '../../common/enums/enums';
 
 @Entity('activity_logs')
+@Index('idx_activity_logs_created', ['created_at'])
 export class ActivityLogEntity {
   @PrimaryGeneratedColumn()
   log_id!: number;

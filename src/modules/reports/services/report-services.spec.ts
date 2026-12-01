@@ -15,15 +15,15 @@ import { chainStub, ChainStub, repoStub } from '../../../../test/support/unit';
  */
 
 const QUERY = { from: '2026-11-01', to: '2026-11-30' } as ReportQueryDto;
-const ALL = { departmentIds: null };
-const TEAM = { departmentIds: [2, 3] };
+const ALL = { departmentIds: null, userIds: null };
+const TEAM = { departmentIds: [2, 3], userIds: [5, 6] };
 
 const values = (summary: { value: unknown }[]) => summary.map((s) => s.value);
 
 const scopeFilter = (chain: ChainStub) =>
   chain
     .argsOf('andWhere')
-    .filter((args) => String(args[0]).includes('department_id IN'));
+    .filter((args) => String(args[0]).includes('IN (:...scope'));
 
 function builderFor(raw: unknown[], count = 0) {
   const chain = chainStub({ getRawMany: raw, getCount: count });
@@ -100,7 +100,10 @@ describe('report services', () => {
     it('applies the department scope', async () => {
       const { chain, repo } = builderFor([]);
       await new AttendanceReportService(repo as never).build(QUERY, TEAM);
-      expect(scopeFilter(chain)[0][1]).toEqual({ departmentIds: [2, 3] });
+      expect(scopeFilter(chain).map((args) => args[1])).toEqual([
+        { scopeDepartmentIds: [2, 3] },
+        { scopeUserIds: [5, 6] },
+      ]);
     });
   });
 
@@ -154,8 +157,8 @@ describe('report services', () => {
       // year comes from "from"; one low balance; 3 employees without rows
       expect(values(report.summary)).toEqual([2025, 2, 1, 3]);
       expect(chain.argsOf('where')[0][1]).toEqual({ year: 2025 });
-      expect(scopeFilter(chain)).toHaveLength(1);
-      expect(scopeFilter(profiles.chain)).toHaveLength(1);
+      expect(scopeFilter(chain)).toHaveLength(2);
+      expect(scopeFilter(profiles.chain)).toHaveLength(2);
     });
   });
 
@@ -437,7 +440,7 @@ describe('report services', () => {
       const chains = Array.from({ length: 5 }, () => metric([]));
       const report = await dashboard(chains).build(TEAM);
       expect(values(report.summary)).toEqual([0, '—', 0, 0, 0]);
-      expect(chains.every((chain) => scopeFilter(chain).length === 1)).toBe(
+      expect(chains.every((chain) => scopeFilter(chain).length === 2)).toBe(
         true,
       );
     });

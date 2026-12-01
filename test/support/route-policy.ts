@@ -54,7 +54,8 @@ export const ROUTE_POLICY: RouteRule[] = [
   { method: 'POST', path: '/attendance/check-in', access: AUTH },
   { method: 'POST', path: '/attendance/check-out', access: AUTH },
   { method: 'GET', path: '/attendance', access: [M, H] },
-  { method: 'GET', path: '/attendance/employee/:id', access: [M, H] },
+  // employees read their own records only (checked in the service)
+  { method: 'GET', path: '/attendance/employee/:id', access: [E, M, H] },
 
   { method: 'POST', path: '/requests', access: AUTH },
   { method: 'GET', path: '/requests', access: AUTH },

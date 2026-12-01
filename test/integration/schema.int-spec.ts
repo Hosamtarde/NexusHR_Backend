@@ -71,12 +71,9 @@ describe('Schema built by the migrations', () => {
     );
   });
 
-  // TODO: known gap. Several constraints exist only in hand-written migrations
-  // and are not declared on the entities (attendance and payroll unique keys,
-  // refresh token hash and FK, reports_to FK and index, report indexes). The
-  // next `npm run migration:generate` would emit DROP statements for them.
-  // See docs/TESTING.md, "Known bugs and gaps".
-  it.failing('needs no schema change to match the entities', async () => {
+  // The entities declare every constraint and index the migrations create,
+  // so `npm run migration:generate` has nothing to add or drop.
+  it('needs no schema change to match the entities', async () => {
     const sql = await ctx.dataSource.driver.createSchemaBuilder().log();
     expect(sql.upQueries.map((query) => query.query)).toEqual([]);
   });

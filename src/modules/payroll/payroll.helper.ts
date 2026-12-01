@@ -50,6 +50,15 @@ export function monthBounds(salaryMonth: string): { start: Date; end: Date } {
   };
 }
 
+/** A salary month is stored as the first day of its calendar month. */
+export function firstDayOfMonth(salaryMonth: string): string {
+  return `${salaryMonth.slice(0, 7)}-01`;
+}
+
+export function lastDayOfMonth(salaryMonth: string): string {
+  return monthBounds(salaryMonth).end.toISOString().slice(0, 10);
+}
+
 export function isWeekend(date: Date): boolean {
   return WEEKEND_DAYS.includes(date.getUTCDay());
 }

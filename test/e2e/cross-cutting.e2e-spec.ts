@@ -234,12 +234,22 @@ describe('Cross-cutting behaviour (e2e)', () => {
         .expect(404);
     });
 
-    // TODO: known bug. Deleting a department that still has employees is
-    // not checked and the foreign key error comes back as a 500.
-    it.failing('refuses to delete a department in use with 409', async () => {
-      await api
+    it('refuses to delete a department in use with 409', async () => {
+      const res = await api
         .by(org.hr, 'delete', `/departments/${org.engineering.department_id}`)
         .expect(409);
+      expect(message(res)).toContain('still has');
+      await api
+        .by(org.hr, 'get', `/departments/${org.engineering.department_id}`)
+        .expect(200);
+    });
+
+    it('rejects an unknown department manager with 400', async () => {
+      const res = await api
+        .by(org.hr, 'post', '/departments')
+        .send({ department_name: 'Ghost', manager_id: 999999 })
+        .expect(400);
+      expect(message(res)).toBe('User #999999 does not exist');
     });
 
     it('manages leave types and refuses duplicate names', async () => {

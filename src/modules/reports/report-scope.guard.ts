@@ -49,17 +49,19 @@ export class ReportScopeGuard implements CanActivate {
         role,
         requestedDepartmentId: parsed,
         allowedDepartmentIds: [],
+        teamUserIds: [],
       });
       return true;
     }
 
-    const scopeIds = await this.orgChartService.getSubtreeIds(
-      request.user.user_id,
-    );
+    // The reporting line: everyone below the manager, not the manager.
+    const teamUserIds = (
+      await this.orgChartService.getSubtreeIds(request.user.user_id)
+    ).filter((id) => id !== request.user.user_id);
 
-    const profiles = scopeIds.length
+    const profiles = teamUserIds.length
       ? await this.profilesRepository.find({
-          where: { user_id: In(scopeIds) },
+          where: { user_id: In(teamUserIds) },
           select: { department_id: true },
         })
       : [];
@@ -70,6 +72,7 @@ export class ReportScopeGuard implements CanActivate {
       role,
       requestedDepartmentId: parsed,
       allowedDepartmentIds,
+      teamUserIds,
     };
 
     const denial = scopeDenialReason(facts);

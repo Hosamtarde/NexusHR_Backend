@@ -105,11 +105,13 @@ describe('request validation', () => {
     });
   });
 
-  it('ReviewRequestDto only accepts a known status', async () => {
-    expect(await invalid(ReviewRequestDto, { status: 'maybe' })).toEqual([
-      'status',
-    ]);
-    expect(await invalid(ReviewRequestDto, { status: 'approved' })).toEqual([]);
+  it('ReviewRequestDto only accepts a decision: approved or rejected', async () => {
+    for (const status of ['maybe', 'pending']) {
+      expect(await invalid(ReviewRequestDto, { status })).toEqual(['status']);
+    }
+    for (const status of ['approved', 'rejected']) {
+      expect(await invalid(ReviewRequestDto, { status })).toEqual([]);
+    }
   });
 
   describe('CreateEmployeeDto', () => {

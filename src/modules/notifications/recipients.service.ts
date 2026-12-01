@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 import { EmployeeProfileEntity } from '../employees/employee-profile.entity';
 import { Role } from '../../common/enums/enums';
+import { canReviewRequest } from '../requests/request-rules.helper';
 
 @Injectable()
 export class RecipientsService {
@@ -39,16 +40,29 @@ export class RecipientsService {
     };
   }
 
+  /**
+   * Who is told about a new or withdrawn request: the direct manager in the
+   * reporting line when that person may review it, otherwise every active
+   * HR admin.
+   */
   async getApproverIds(employeeId: number): Promise<number[]> {
     const profile = await this.profilesRepository.findOne({
       where: { user_id: employeeId },
-      relations: { department: true },
+      relations: { manager: true },
     });
 
-    const managerId = profile?.department?.manager_id ?? null;
+    const manager = profile?.manager ?? null;
 
-    if (managerId && managerId !== employeeId) {
-      return [managerId];
+    if (
+      manager?.status &&
+      canReviewRequest({
+        role: manager.role,
+        actorId: manager.user_id,
+        ownerId: employeeId,
+        isInScope: true,
+      })
+    ) {
+      return [manager.user_id];
     }
 
     return this.getHrAdminIds();

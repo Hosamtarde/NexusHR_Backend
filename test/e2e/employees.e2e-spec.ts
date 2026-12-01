@@ -184,15 +184,9 @@ describe('Employees lifecycle (e2e)', () => {
       ]);
     });
 
-    // TODO: known gap. JwtStrategy caches each user for 30 seconds, so an
-    // access token already in use keeps working for up to 30 seconds after
-    // the account is deactivated.
-    it.failing(
-      'rejects the access token of the deleted employee right away',
-      async () => {
-        await api.call('get', '/auth/me', employeeToken).expect(401);
-      },
-    );
+    it('rejects the access token of the deleted employee right away', async () => {
+      await api.call('get', '/auth/me', employeeToken).expect(401);
+    });
   });
 
   it('records the HR changes in the activity log', async () => {
@@ -232,14 +226,19 @@ describe('Employees lifecycle (e2e)', () => {
     expect(after).toBe(before);
   });
 
-  // TODO: known bug (see the integration test): an unknown department_id
-  // reaches the database and comes back as a 500.
-  it.failing('answers an unknown department with 400 or 404', async () => {
-    const res = await api.call('post', '/employees', hrToken).send({
-      ...newEmployee,
-      email: 'dept.check@example.test',
-      department_id: 999999,
-    });
-    expect([400, 404]).toContain(res.status);
+  it('answers an unknown department with 400, on create and on update', async () => {
+    const res = await api
+      .call('post', '/employees', hrToken)
+      .send({
+        ...newEmployee,
+        email: 'dept.check@example.test',
+        department_id: 999999,
+      })
+      .expect(400);
+    expect(message(res)).toBe('Department #999999 does not exist');
+    await api
+      .call('put', `/employees/${org.employee.user_id}`, hrToken)
+      .send({ department_id: 999999 })
+      .expect(400);
   });
 });

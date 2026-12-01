@@ -195,24 +195,12 @@ describe('Reports (e2e)', () => {
         await api.prepare(lonely);
       });
 
-      // TODO: known bug. The subtree of a manager always contains the manager,
-      // so their own department becomes the scope and the "no team" branch
-      // of ReportScopeGuard is never reached for a manager with a department.
-      it.failing('is refused', async () => {
+      it('is refused even though he belongs to a department', async () => {
         const res = await api
           .by(lonely, 'get', `/reports/attendance?${RANGE}`)
           .expect(403);
         expect(message(res)).toBe(
           'No employees report to you, so no report scope applies to you',
-        );
-      });
-
-      it('today sees the whole department instead', async () => {
-        const res = await api
-          .by(lonely, 'get', `/reports/attendance?${RANGE}`)
-          .expect(200);
-        expect(data<Report>(res).rows.map((row) => row.employee)).toContain(
-          org.outsider.fullName,
         );
       });
 
@@ -231,19 +219,23 @@ describe('Reports (e2e)', () => {
       await api.by(org.employee, 'get', '/reports/dashboard').expect(403);
     });
 
-    // TODO: known bug. The manager scope is the set of departments of the
-    // team, so colleagues in the same department who report to another
-    // manager (Sami here) show up in the manager's reports.
-    it.failing(
-      'shows a manager only the people in the reporting line',
-      async () => {
-        const res = await api
-          .by(org.manager, 'get', `/reports/attendance?${RANGE}`)
-          .expect(200);
-        expect(data<Report>(res).rows.map((row) => row.employee)).not.toContain(
-          org.sameDeptPeer.fullName,
-        );
-      },
-    );
+    it('shows a manager only the people in the reporting line', async () => {
+      const res = await api
+        .by(org.manager, 'get', `/reports/attendance?${RANGE}`)
+        .expect(200);
+      expect(
+        data<Report>(res)
+          .rows.map((row) => row.employee)
+          .sort(),
+      ).toEqual([org.employee2.fullName, org.employee.fullName].sort());
+    });
+
+    it('applies the reporting line to the dashboard too', async () => {
+      const res = await api
+        .by(org.manager, 'get', '/reports/dashboard')
+        .expect(200);
+      const rows = data<Report>(res).rows as { employees: number }[];
+      expect(rows.reduce((sum, row) => sum + row.employees, 0)).toBe(2);
+    });
   });
 });

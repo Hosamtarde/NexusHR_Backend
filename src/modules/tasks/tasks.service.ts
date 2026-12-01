@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
+import { UserEntity } from '../users/user.entity';
 import { TaskEntity } from './task.entity';
 import { AssignedTaskEntity } from './assigned-task.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
@@ -16,7 +18,11 @@ import { buildPaginatedResult } from '../../common/helpers/pagination.helper';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NOTIFICATION_EVENTS } from '../../common/events/notification-events';
 import { OrgChartService } from '../org-chart/org-chart.service';
-import { canManageTask, canViewTask } from './task-access.helper';
+import {
+  assigneesOutsideScope,
+  canManageTask,
+  canViewTask,
+} from './task-access.helper';
 
 @Injectable()
 export class TasksService {
@@ -30,7 +36,14 @@ export class TasksService {
     private readonly orgChartService: OrgChartService,
   ) {}
 
-  async create(assignedBy: number, dto: CreateTaskDto): Promise<TaskEntity> {
+  async create(
+    assignedBy: number,
+    dto: CreateTaskDto,
+    role: Role,
+  ): Promise<TaskEntity> {
+    await this.assertAssigneesExist(dto.assigned_user_ids);
+    await this.assertAssigneesInScope(assignedBy, role, dto.assigned_user_ids);
+
     const savedTask = await this.dataSource.transaction<TaskEntity>(
       async (manager) => {
         const task = manager.create(TaskEntity, {
@@ -132,6 +145,10 @@ export class TasksService {
   ): Promise<TaskEntity> {
     const task = await this.findTaskOrFail(id);
     await this.assertCanManage(task, actorId, role);
+    if (dto.assigned_user_ids) {
+      await this.assertAssigneesExist(dto.assigned_user_ids);
+      await this.assertAssigneesInScope(actorId, role, dto.assigned_user_ids);
+    }
 
     Object.assign(task, {
       task_title: dto.task_title ?? task.task_title,
@@ -206,7 +223,54 @@ export class TasksService {
   async remove(id: number, actorId: number, role: Role): Promise<void> {
     const task = await this.findTaskOrFail(id);
     await this.assertCanManage(task, actorId, role);
-    await this.tasksRepository.remove(task);
+    await this.dataSource.transaction(async (manager) => {
+      await manager.delete(AssignedTaskEntity, { task_id: id });
+      await manager.delete(TaskEntity, { task_id: id });
+    });
+  }
+
+  /** 400 for ids that are not active users, before any write. */
+  private async assertAssigneesExist(assigneeIds: number[]): Promise<void> {
+    const unique = [...new Set(assigneeIds)];
+    if (unique.length !== assigneeIds.length) {
+      throw new BadRequestException(
+        'assigned_user_ids must not contain duplicates',
+      );
+    }
+    const found = await this.dataSource.getRepository(UserEntity).find({
+      where: { user_id: In(unique), status: true },
+      select: { user_id: true },
+    });
+    const known = new Set(found.map((user) => user.user_id));
+    const unknown = unique.filter((id) => !known.has(id));
+    if (unknown.length) {
+      throw new BadRequestException(
+        `These assignees do not exist or are inactive: ${unknown.join(', ')}`,
+      );
+    }
+  }
+
+  private async assertAssigneesInScope(
+    actorId: number,
+    role: Role,
+    assigneeIds: number[],
+  ): Promise<void> {
+    if (role === Role.HR_ADMIN) {
+      return;
+    }
+    // the reporting line plus the manager himself
+    const teamIds = [
+      ...new Set([
+        actorId,
+        ...(await this.orgChartService.getSubtreeIds(actorId)),
+      ]),
+    ];
+    const outside = assigneesOutsideScope(role, assigneeIds, teamIds);
+    if (outside.length) {
+      throw new ForbiddenException(
+        `You can only assign tasks to people who report to you. Not in your team: ${outside.join(', ')}`,
+      );
+    }
   }
 
   private async findTaskOrFail(id: number): Promise<TaskEntity> {

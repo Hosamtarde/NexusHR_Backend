@@ -24,6 +24,7 @@ import { UpdateApplicationStatusDto } from './dto/update-status.dto';
 import { ScheduleInterviewDto } from './dto/schedule-interview.dto';
 import { ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { RecruitmentService } from './recruitment.service';
+import { UploadCleanupInterceptor } from './upload-cleanup.interceptor';
 import { ApplyDto } from './dto/apply.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -64,6 +65,7 @@ export class RecruitmentController {
       },
       limits: { fileSize: 5 * 1024 * 1024 },
     }),
+    UploadCleanupInterceptor,
   )
   async apply(
     @Body() dto: ApplyDto,

@@ -6,10 +6,13 @@ import {
   JoinColumn,
   CreateDateColumn,
   Index,
+  Unique,
 } from 'typeorm';
 import { UserEntity } from '../users/user.entity';
 
 @Index(['salary_month'])
+// one payslip per user and month (salary_month is the first day of the month)
+@Unique('uq_payroll_user_month', ['user_id', 'salary_month'])
 @Entity('payroll_records')
 export class PayrollEntity {
   @PrimaryGeneratedColumn()

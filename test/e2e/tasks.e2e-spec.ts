@@ -183,51 +183,54 @@ describe('Tasks (e2e)', () => {
       .expect(400);
   });
 
-  // TODO: known bug. Task creation does not check the assignees against the
-  // manager's reporting line, so a manager can assign work to anyone.
-  it.failing(
-    'forbids a manager from assigning a task outside the team',
-    async () => {
-      await api
-        .by(org.manager, 'post', '/tasks')
-        .send(newTask([org.outsider.user_id]))
-        .expect(403);
-    },
-  );
-
-  // TODO: known bug. assigned_tasks has no ON DELETE CASCADE, so deleting
-  // any task with an assignee fails with a 500.
-  it.failing('deletes a task', async () => {
-    await api.by(org.manager, 'delete', `/tasks/${taskId}`).expect(200);
+  it('forbids a manager from assigning a task outside the team', async () => {
+    const res = await api
+      .by(org.manager, 'post', '/tasks')
+      .send(newTask([org.employee.user_id, org.outsider.user_id]))
+      .expect(403);
+    expect(message(res)).toBe(
+      `You can only assign tasks to people who report to you. Not in your team: ${org.outsider.user_id}`,
+    );
   });
 
-  // TODO: known bug. Duplicate or unknown assignee ids are not checked and
-  // reach the database (composite key / foreign key), giving a 500.
-  it.failing('rejects a duplicate assignee id with 400', async () => {
+  it('lets a manager assign a task to himself', async () => {
     await api
+      .by(org.manager, 'post', '/tasks')
+      .send(newTask([org.manager.user_id, org.employee.user_id]))
+      .expect(201);
+  });
+
+  it('lets HR assign a task to anyone', async () => {
+    await api
+      .by(org.hr, 'post', '/tasks')
+      .send(newTask([org.outsider.user_id, org.employee.user_id]))
+      .expect(201);
+  });
+
+  it('rejects a duplicate assignee id with 400', async () => {
+    const res = await api
       .by(org.manager, 'post', '/tasks')
       .send(newTask([org.employee.user_id, org.employee.user_id]))
       .expect(400);
+    expect(message(res)).toBe('assigned_user_ids must not contain duplicates');
   });
 
-  it.failing('rejects an unknown assignee id with 400 or 404', async () => {
+  it('rejects an unknown assignee id with 400', async () => {
     const res = await api
       .by(org.manager, 'post', '/tasks')
-      .send(newTask([999999]));
-    expect([400, 404]).toContain(res.status);
+      .send(newTask([org.employee.user_id, 999999]))
+      .expect(400);
+    expect(message(res)).toBe(
+      'These assignees do not exist or are inactive: 999999',
+    );
   });
 
-  it('shows what these three cases return today', async () => {
-    const statuses = [
-      (await api.by(org.manager, 'delete', `/tasks/${taskId}`)).status,
-      (
-        await api
-          .by(org.manager, 'post', '/tasks')
-          .send(newTask([org.employee.user_id, org.employee.user_id]))
-      ).status,
-      (await api.by(org.manager, 'post', '/tasks').send(newTask([999999])))
-        .status,
-    ];
-    expect(statuses).toEqual([500, 500, 500]);
+  it('deletes a task with its assignments', async () => {
+    await api.by(org.manager, 'delete', `/tasks/${taskId}`).expect(200);
+    await api.by(org.manager, 'get', `/tasks/${taskId}`).expect(404);
+    const list = await api.by(org.employee2, 'get', '/tasks').expect(200);
+    expect(
+      data<{ data: { task_id: number }[] }>(list).data.map((t) => t.task_id),
+    ).not.toContain(taskId);
   });
 });

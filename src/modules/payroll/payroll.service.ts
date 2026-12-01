@@ -1,11 +1,11 @@
 import {
+  ConflictException,
   Injectable,
   NotFoundException,
-  BadRequestException,
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Between, QueryFailedError, Repository } from 'typeorm';
 import { PayrollEntity } from './payroll.entity';
 import { EmployeeProfileEntity } from '../employees/employee-profile.entity';
 import { RequestEntity } from '../requests/request.entity';
@@ -16,11 +16,14 @@ import { buildPaginatedResult } from '../../common/helpers/pagination.helper';
 import { UpdatePayrollDto } from './dto/update-payroll.dto';
 import { DataSource } from 'typeorm';
 import { LoanRepaymentsService } from '../loan-repayments/loan-repayments.service';
+import { LoanRepaymentEntity } from '../loan-repayments/loan-repayment.entity';
 import { AttendanceService } from '../attendance/attendance.service';
 import { RequestsService } from '../requests/requests.service';
 import {
   absenceDaysIn,
   dailyRateOf,
+  firstDayOfMonth,
+  lastDayOfMonth,
   netSalaryOf,
   payableWindow,
   totalDeductions,
@@ -70,88 +73,108 @@ export class PayrollService {
 
   async generateForEmployee(
     userId: number,
-    salaryMonth: string,
+    requestedMonth: string,
     bonuses = 0,
   ): Promise<PayrollEntity> {
-    const result = await this.dataSource.transaction(async (manager) => {
-      const profilesRepo = manager.getRepository(EmployeeProfileEntity);
-      const payrollRepo = manager.getRepository(PayrollEntity);
+    // One payslip per calendar month: 2026-02-15 means February 2026.
+    const salaryMonth = firstDayOfMonth(requestedMonth);
+    const duplicate = () =>
+      new ConflictException(
+        `Payroll for this employee already generated for ${salaryMonth}`,
+      );
 
-      const profile = await profilesRepo.findOne({
-        where: { user_id: userId },
-      });
+    const result = await this.dataSource
+      .transaction(async (manager) => {
+        const profilesRepo = manager.getRepository(EmployeeProfileEntity);
+        const payrollRepo = manager.getRepository(PayrollEntity);
 
-      if (!profile) {
-        throw new NotFoundException(`Employee profile #${userId} not found`);
-      }
+        const profile = await profilesRepo.findOne({
+          where: { user_id: userId },
+        });
 
-      const existing = await payrollRepo.findOne({
-        where: { user_id: userId, salary_month: salaryMonth },
-      });
+        if (!profile) {
+          throw new NotFoundException(`Employee profile #${userId} not found`);
+        }
 
-      if (existing) {
-        throw new BadRequestException(
-          `Payroll for this employee already generated for ${salaryMonth}`,
-        );
-      }
+        const existing = await payrollRepo.findOne({
+          where: {
+            user_id: userId,
+            salary_month: Between(salaryMonth, lastDayOfMonth(salaryMonth)),
+          },
+        });
 
-      const basicSalary = Number(profile.basic_salary);
-      const dailyRate = dailyRateOf(basicSalary);
+        if (existing) {
+          throw duplicate();
+        }
 
-      const loanInstallment =
-        await this.loanRepaymentsService.consumeNextInstallment(
-          manager,
+        const basicSalary = Number(profile.basic_salary);
+        const dailyRate = dailyRateOf(basicSalary);
+
+        const loanInstallment =
+          await this.loanRepaymentsService.consumeNextInstallment(
+            manager,
+            userId,
+            null,
+          );
+
+        const { unpaidDays, halfPaidDays } =
+          await this.requestsService.getLeaveDaysInMonth(userId, salaryMonth);
+
+        const absenceDays = await this.countAbsenceDays(
           userId,
-          null,
+          salaryMonth,
+          profile.hire_date,
         );
 
-      const { unpaidDays, halfPaidDays } =
-        await this.requestsService.getLeaveDaysInMonth(userId, salaryMonth);
+        const deductions = totalDeductions({
+          loanInstallment,
+          unpaidDays,
+          halfPaidDays,
+          absenceDays,
+          dailyRate,
+        });
 
-      const absenceDays = await this.countAbsenceDays(
-        userId,
-        salaryMonth,
-        profile.hire_date,
-      );
+        const netSalary = netSalaryOf(basicSalary, bonuses, deductions);
 
-      const deductions = totalDeductions({
-        loanInstallment,
-        unpaidDays,
-        halfPaidDays,
-        absenceDays,
-        dailyRate,
+        const payroll = await payrollRepo.save(
+          payrollRepo.create({
+            user_id: userId,
+            basic_salary: basicSalary,
+            bonuses,
+            deductions,
+            net_salary: netSalary,
+            salary_month: salaryMonth,
+          }),
+        );
+
+        if (loanInstallment > 0) {
+          await this.loanRepaymentsService.attachPayroll(
+            manager,
+            userId,
+            payroll.payroll_id,
+          );
+        }
+
+        this.logger.log(
+          `Payroll #${payroll.payroll_id} for user #${userId} (${salaryMonth}) — ` +
+            `basic ${basicSalary}, bonuses ${bonuses}, loan ${loanInstallment}, ` +
+            `unpaid ${unpaidDays}d, half-paid ${halfPaidDays}d, ` +
+            `absent ${absenceDays}d, net ${netSalary}`,
+        );
+
+        return { payroll, loanInstallment };
+      })
+      .catch((error: unknown) => {
+        // Two requests at the same time: the unique key stops the second one
+        // and its transaction (instalment included) is rolled back.
+        if (
+          error instanceof QueryFailedError &&
+          (error.driverError as { code?: string }).code === 'ER_DUP_ENTRY'
+        ) {
+          throw duplicate();
+        }
+        throw error;
       });
-
-      const netSalary = netSalaryOf(basicSalary, bonuses, deductions);
-
-      const payroll = await payrollRepo.save(
-        payrollRepo.create({
-          user_id: userId,
-          basic_salary: basicSalary,
-          bonuses,
-          deductions,
-          net_salary: netSalary,
-          salary_month: salaryMonth,
-        }),
-      );
-
-      if (loanInstallment > 0) {
-        await this.loanRepaymentsService.attachPayroll(
-          manager,
-          userId,
-          payroll.payroll_id,
-        );
-      }
-
-      this.logger.log(
-        `Payroll #${payroll.payroll_id} for user #${userId} (${salaryMonth}) — ` +
-          `basic ${basicSalary}, bonuses ${bonuses}, loan ${loanInstallment}, ` +
-          `unpaid ${unpaidDays}d, half-paid ${halfPaidDays}d, ` +
-          `absent ${absenceDays}d, net ${netSalary}`,
-      );
-
-      return { payroll, loanInstallment };
-    });
 
     this.eventEmitter.emit(NOTIFICATION_EVENTS.PAYSLIP_GENERATED, {
       payrollId: result.payroll.payroll_id,
@@ -300,6 +323,16 @@ export class PayrollService {
 
   async remove(id: number): Promise<{ message: string }> {
     const payroll = await this.findOne(id);
+
+    const linkedInstalments = await this.payrollRepository.manager.count(
+      LoanRepaymentEntity,
+      { where: { payroll_id: id } },
+    );
+    if (linkedInstalments > 0) {
+      throw new ConflictException(
+        `Payroll record #${id} paid a loan instalment and cannot be deleted`,
+      );
+    }
 
     await this.payrollRepository.remove(payroll);
 

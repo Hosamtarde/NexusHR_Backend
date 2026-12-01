@@ -74,7 +74,7 @@ describe('OrgChartService', () => {
       }
       return Promise.resolve(chain);
     }
-    if (s.includes('GROUP BY reports_to') && s.includes('manager_id')) {
+    if (s.includes('GROUP BY p.reports_to') && s.includes('manager_id')) {
       const counts = new Map<number, number>();
       for (const p of people) {
         if (p.reports_to && (params as number[]).includes(p.reports_to)) {

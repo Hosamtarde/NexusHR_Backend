@@ -88,7 +88,8 @@ export class NotificationsService {
 
     const [data, total] = await this.notificationsRepository.findAndCount({
       where,
-      order: { created_at: 'DESC' },
+      // notification_id breaks ties so pages never repeat or skip rows
+      order: { created_at: 'DESC', notification_id: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
     });

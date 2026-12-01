@@ -3,9 +3,12 @@ import {
   distinctDepartmentIds,
   INVALID_DEPARTMENT,
   parseDepartmentId,
+  applyReportScope,
   resolveReportScope,
+  ScopeFacts,
   scopeDenialReason,
 } from './report-scope.helper';
+import { chainStub } from '../../../test/support/unit';
 
 describe('report-scope.helper', () => {
   describe('parseDepartmentId', () => {
@@ -65,54 +68,53 @@ describe('report-scope.helper', () => {
   });
 
   describe('scopeDenialReason', () => {
+    const facts = (overrides: Partial<ScopeFacts>): ScopeFacts => ({
+      role: Role.MANAGER,
+      requestedDepartmentId: null,
+      allowedDepartmentIds: [3, 7],
+      teamUserIds: [11, 12],
+      ...overrides,
+    });
+
     it('never blocks HR', () => {
       expect(
-        scopeDenialReason({
-          role: Role.HR_ADMIN,
-          requestedDepartmentId: 99,
-          allowedDepartmentIds: [],
-        }),
+        scopeDenialReason(
+          facts({
+            role: Role.HR_ADMIN,
+            requestedDepartmentId: 99,
+            allowedDepartmentIds: [],
+            teamUserIds: [],
+          }),
+        ),
       ).toBeNull();
     });
 
-    it('blocks a manager with nobody reporting to them', () => {
+    it('blocks a manager with nobody in the reporting line', () => {
       expect(
-        scopeDenialReason({
-          role: Role.MANAGER,
-          requestedDepartmentId: null,
-          allowedDepartmentIds: [],
-        }),
+        scopeDenialReason(facts({ teamUserIds: [], allowedDepartmentIds: [] })),
+      ).toBe('no_team');
+    });
+
+    it('blocks a manager with no reports even when he has a department', () => {
+      expect(
+        scopeDenialReason(
+          facts({ teamUserIds: [], allowedDepartmentIds: [3] }),
+        ),
       ).toBe('no_team');
     });
 
     it('blocks a manager asking for a department outside their team', () => {
-      expect(
-        scopeDenialReason({
-          role: Role.MANAGER,
-          requestedDepartmentId: 9,
-          allowedDepartmentIds: [3, 7],
-        }),
-      ).toBe('department_out_of_scope');
+      expect(scopeDenialReason(facts({ requestedDepartmentId: 9 }))).toBe(
+        'department_out_of_scope',
+      );
     });
 
-    it('allows a manager asking for one of their own departments', () => {
-      expect(
-        scopeDenialReason({
-          role: Role.MANAGER,
-          requestedDepartmentId: 7,
-          allowedDepartmentIds: [3, 7],
-        }),
-      ).toBeNull();
+    it('allows a manager asking for one of their team departments', () => {
+      expect(scopeDenialReason(facts({ requestedDepartmentId: 7 }))).toBeNull();
     });
 
     it('allows a manager asking for no department in particular', () => {
-      expect(
-        scopeDenialReason({
-          role: Role.MANAGER,
-          requestedDepartmentId: null,
-          allowedDepartmentIds: [3, 7],
-        }),
-      ).toBeNull();
+      expect(scopeDenialReason(facts({}))).toBeNull();
     });
   });
 
@@ -123,8 +125,9 @@ describe('report-scope.helper', () => {
           role: Role.HR_ADMIN,
           requestedDepartmentId: null,
           allowedDepartmentIds: [],
+          teamUserIds: [],
         }),
-      ).toEqual({ departmentIds: null });
+      ).toEqual({ departmentIds: null, userIds: null });
     });
 
     it('narrows HR to the department they named', () => {
@@ -133,28 +136,57 @@ describe('report-scope.helper', () => {
           role: Role.HR_ADMIN,
           requestedDepartmentId: 3,
           allowedDepartmentIds: [],
+          teamUserIds: [],
         }),
-      ).toEqual({ departmentIds: [3] });
+      ).toEqual({ departmentIds: [3], userIds: null });
     });
 
-    it('gives a manager every department their team spans', () => {
+    it('limits a manager to the people in the reporting line', () => {
       expect(
         resolveReportScope({
           role: Role.MANAGER,
           requestedDepartmentId: null,
           allowedDepartmentIds: [3, 7],
+          teamUserIds: [11, 12],
         }),
-      ).toEqual({ departmentIds: [3, 7] });
+      ).toEqual({ departmentIds: null, userIds: [11, 12] });
     });
 
-    it('narrows a manager to the department they named', () => {
+    it('narrows a manager to one department of the team on request', () => {
       expect(
         resolveReportScope({
           role: Role.MANAGER,
           requestedDepartmentId: 7,
           allowedDepartmentIds: [3, 7],
+          teamUserIds: [11, 12],
         }),
-      ).toEqual({ departmentIds: [7] });
+      ).toEqual({ departmentIds: [7], userIds: [11, 12] });
+    });
+  });
+
+  describe('applyReportScope', () => {
+    it('adds the department and people filters on the profile alias', () => {
+      const chain = chainStub({});
+      applyReportScope(chain.builder as never, {
+        departmentIds: [7],
+        userIds: [11, 12],
+      });
+      expect(chain.argsOf('andWhere')).toEqual([
+        [
+          'p.department_id IN (:...scopeDepartmentIds)',
+          { scopeDepartmentIds: [7] },
+        ],
+        ['p.user_id IN (:...scopeUserIds)', { scopeUserIds: [11, 12] }],
+      ]);
+    });
+
+    it('adds nothing for HR without a department filter', () => {
+      const chain = chainStub({});
+      applyReportScope(chain.builder as never, {
+        departmentIds: null,
+        userIds: null,
+      });
+      expect(chain.argsOf('andWhere')).toEqual([]);
     });
   });
 });

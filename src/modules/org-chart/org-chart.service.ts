@@ -33,7 +33,10 @@ const LIST_FROM = `FROM employee_profiles p
 JOIN users u ON u.user_id = p.user_id
 LEFT JOIN departments d ON d.department_id = p.department_id
 LEFT JOIN users m ON m.user_id = p.reports_to
-LEFT JOIN (SELECT reports_to, COUNT(*) AS total FROM employee_profiles WHERE reports_to IS NOT NULL GROUP BY reports_to) r ON r.reports_to = p.user_id`;
+LEFT JOIN (SELECT ep.reports_to, COUNT(*) AS total FROM employee_profiles ep JOIN users ru ON ru.user_id = ep.user_id AND ru.status = true WHERE ep.reports_to IS NOT NULL GROUP BY ep.reports_to) r ON r.reports_to = p.user_id`;
+
+// Deactivated (soft deleted) users are not shown in the chart.
+const ACTIVE = 'u.status = true';
 
 const LIST_FIELDS = `p.user_id AS user_id, u.first_name AS first_name, u.last_name AS last_name, u.role AS role, p.position AS position, d.department_name AS department_name, p.reports_to AS reports_to, CONCAT(m.first_name, ' ', m.last_name) AS manager_name, COALESCE(r.total, 0) AS direct_reports`;
 
@@ -48,6 +51,7 @@ FROM subtree s
 JOIN employee_profiles p ON p.user_id = s.user_id
 JOIN users u ON u.user_id = p.user_id
 LEFT JOIN departments d ON d.department_id = p.department_id
+WHERE u.status = true
 ORDER BY s.depth, u.first_name`;
 
 const SUBTREE_CONTAINS_SQL = `WITH RECURSIVE subtree AS (
@@ -112,10 +116,14 @@ export class OrgChartService {
     const page = Math.max(Number(query.page) || 1, 1);
     const limit = Math.min(Math.max(Number(query.limit) || 20, 1), 100);
     const offset = (page - 1) * limit;
-    const { where, params } = buildListFilters(query);
+    const filters = buildListFilters(query);
+    const where = filters.where
+      ? `${filters.where} AND ${ACTIVE}`
+      : `WHERE ${ACTIVE}`;
+    const params = filters.params;
 
     const rows = await this.dataSource.query<ListItemRow[]>(
-      `SELECT ${LIST_FIELDS} ${LIST_FROM} ${where} ORDER BY p.reports_to IS NULL DESC, u.first_name ASC LIMIT ${limit} OFFSET ${offset}`,
+      `SELECT ${LIST_FIELDS} ${LIST_FROM} ${where} ORDER BY p.reports_to IS NULL DESC, u.first_name ASC, p.user_id ASC LIMIT ${limit} OFFSET ${offset}`,
       params,
     );
 
@@ -150,11 +158,11 @@ export class OrgChartService {
         )
       : [];
     const peerRows = await this.dataSource.query<ListRow[]>(
-      `SELECT ${PERSON_FIELDS} ${PERSON_FROM} WHERE p.reports_to <=> ? AND p.user_id <> ? ORDER BY u.first_name`,
+      `SELECT ${PERSON_FIELDS} ${PERSON_FROM} WHERE p.reports_to <=> ? AND p.user_id <> ? AND ${ACTIVE} ORDER BY u.first_name`,
       [row.reports_to, userId],
     );
     const reportRows = await this.dataSource.query<ListRow[]>(
-      `SELECT ${PERSON_FIELDS} ${PERSON_FROM} WHERE p.reports_to = ? ORDER BY u.first_name`,
+      `SELECT ${PERSON_FIELDS} ${PERSON_FROM} WHERE p.reports_to = ? AND ${ACTIVE} ORDER BY u.first_name`,
       [userId],
     );
     return {
@@ -296,7 +304,7 @@ export class OrgChartService {
     const rows = await this.dataSource.query<
       { manager_id: number; total: string }[]
     >(
-      `SELECT reports_to AS manager_id, COUNT(*) AS total FROM employee_profiles WHERE reports_to IN (${placeholders}) GROUP BY reports_to`,
+      `SELECT p.reports_to AS manager_id, COUNT(*) AS total FROM employee_profiles p JOIN users u ON u.user_id = p.user_id AND u.status = true WHERE p.reports_to IN (${placeholders}) GROUP BY p.reports_to`,
       userIds,
     );
     for (const row of rows) {

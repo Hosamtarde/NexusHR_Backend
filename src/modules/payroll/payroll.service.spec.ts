@@ -1,8 +1,9 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { QueryFailedError } from 'typeorm';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PayrollService } from './payroll.service';
 import { NOTIFICATION_EVENTS } from '../../common/events/notification-events';
-import { repoStub, RepoStub } from '../../../test/support/unit';
+import { repoStub, RepoStub, stubFn } from '../../../test/support/unit';
 
 describe('PayrollService', () => {
   let payrollRepo: RepoStub;
@@ -181,10 +182,39 @@ describe('PayrollService', () => {
       );
     });
 
-    it('refuses a second payslip for the same month', async () => {
+    it('refuses a second payslip for the same month with 409', async () => {
       txPayroll.findOne.mockResolvedValue({ payroll_id: 1 });
       await expect(service.generateForEmployee(7, MONTH)).rejects.toThrow(
-        `Payroll for this employee already generated for ${MONTH}`,
+        new ConflictException(
+          `Payroll for this employee already generated for ${MONTH}`,
+        ),
+      );
+      expect(events).toEqual([]);
+    });
+
+    it('stores any day of the month as the first day of that month', async () => {
+      const payroll = await service.generateForEmployee(7, '2026-02-15');
+      expect(payroll.salary_month).toBe('2026-02-01');
+      expect(events[0].payload).toMatchObject({ salaryMonth: '2026-02-01' });
+    });
+
+    it('looks for an existing payslip over the whole calendar month', async () => {
+      await service.generateForEmployee(7, '2026-02-15');
+      const where = (
+        txPayroll.findOne.mock.calls[0][0] as {
+          where: { salary_month: { type: string; value: string[] } };
+        }
+      ).where;
+      expect(where.salary_month.type).toBe('between');
+      expect(where.salary_month.value).toEqual(['2026-02-01', '2026-02-28']);
+    });
+
+    it('turns a duplicate key from a simultaneous request into 409', async () => {
+      txPayroll.save.mockRejectedValue(
+        new QueryFailedError('INSERT', [], { code: 'ER_DUP_ENTRY' } as never),
+      );
+      await expect(service.generateForEmployee(7, MONTH)).rejects.toThrow(
+        ConflictException,
       );
       expect(events).toEqual([]);
     });
@@ -266,11 +296,23 @@ describe('PayrollService', () => {
       await expect(service.remove(3)).rejects.toThrow(NotFoundException);
     });
 
-    it('deletes a payslip', async () => {
+    it('deletes a payslip that paid no loan instalment', async () => {
       payrollRepo.findOne.mockResolvedValue({ payroll_id: 3, user_id: 7 });
+      payrollRepo.manager.count = stubFn(() => Promise.resolve(0));
       await expect(service.remove(3)).resolves.toEqual({
         message: 'Payroll record #3 deleted successfully',
       });
+    });
+
+    it('refuses with 409 to delete a payslip that paid a loan instalment', async () => {
+      payrollRepo.findOne.mockResolvedValue({ payroll_id: 3, user_id: 7 });
+      payrollRepo.manager.count = stubFn(() => Promise.resolve(1));
+      await expect(service.remove(3)).rejects.toThrow(
+        new ConflictException(
+          'Payroll record #3 paid a loan instalment and cannot be deleted',
+        ),
+      );
+      expect(payrollRepo.remove).not.toHaveBeenCalled();
     });
   });
 });

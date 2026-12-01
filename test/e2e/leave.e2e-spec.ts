@@ -250,25 +250,36 @@ describe('Leave flow (e2e)', () => {
     await review(org.hr, 999999, 'approved').expect(404);
   });
 
-  // TODO: known bug. The review DTO accepts "pending" as a decision.
-  it.failing('rejects a review that sets the status to pending', async () => {
+  it('rejects a review that sets the status to pending', async () => {
     const created = await submitPermission(org.employee2).expect(201);
-    await review(org.manager, idOf(created), 'pending').expect(400);
-  });
-
-  // TODO: known bug. ?year is not validated and NaN reaches the query.
-  it.failing('answers a non-numeric year with 400', async () => {
-    await api
-      .by(org.employee, 'get', '/leave-balances/me?year=abc')
-      .expect(400);
-  });
-
-  it('shows what a non-numeric year does today', async () => {
-    const res = await api.by(
-      org.employee,
-      'get',
-      '/leave-balances/me?year=abc',
+    const res = await review(org.manager, idOf(created), 'pending').expect(400);
+    expect(message(res)).toBe(
+      'status must be one of the following values: approved, rejected',
     );
-    expect(res.status).toBe(500);
+    const stored = await api
+      .by(org.employee2, 'get', `/requests/${idOf(created)}`)
+      .expect(200);
+    expect(data(stored)).toMatchObject({
+      request_status: 'pending',
+      reviewed_by: null,
+    });
+  });
+
+  it('answers an invalid year with 400 on every endpoint that reads it', async () => {
+    for (const year of ['abc', '1999', '2026.5']) {
+      const res = await api
+        .by(org.employee, 'get', `/leave-balances/me?year=${year}`)
+        .expect(400);
+      expect(message(res)).toBe(
+        'year must be a whole number between 2000 and 2100',
+      );
+    }
+    await api
+      .by(org.hr, 'post', '/leave-balances/calculate?year=abc')
+      .expect(400);
+    await api.by(org.hr, 'get', '/leave-balances?year=abc').expect(400);
+    await api
+      .by(org.employee, 'get', '/leave-balances/me?year=2026')
+      .expect(200);
   });
 });

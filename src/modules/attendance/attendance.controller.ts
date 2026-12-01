@@ -41,7 +41,7 @@ export class AttendanceController {
   }
 
   @Get('employee/:id')
-  @Roles(Role.MANAGER, Role.HR_ADMIN)
+  @Roles(Role.EMPLOYEE, Role.MANAGER, Role.HR_ADMIN)
   findByEmployee(
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser('user_id') requesterId: number,

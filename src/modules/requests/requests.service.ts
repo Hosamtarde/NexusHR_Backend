@@ -26,6 +26,7 @@ import { LOW_LEAVE_BALANCE_THRESHOLD } from '../leave-balances/leave-balance.con
 import { OrgChartService } from '../org-chart/org-chart.service';
 import {
   canAccessRequest,
+  canReviewRequest,
   clampToMonth,
   countLeaveDays,
   datesInSpan,
@@ -208,6 +209,12 @@ export class RequestsService {
         throw new NotFoundException(`Request #${id} not found`);
       }
 
+      if (dto.status === RequestStatus.PENDING) {
+        throw new BadRequestException(
+          'A review must approve or reject the request',
+        );
+      }
+
       if (!isPending(request.request_status)) {
         this.logger.warn(
           `Review rejected: request #${id} already ${request.request_status}`,
@@ -228,18 +235,24 @@ export class RequestsService {
           ? false
           : await this.orgChartService.isInSubtree(reviewerId, request.user_id);
 
-      const denial = reviewDenialReason({
+      const reviewFacts = {
         role: reviewerRole,
         actorId: reviewerId,
         ownerId: request.user_id,
         isInScope,
-      });
+      };
+      const denial = reviewDenialReason(reviewFacts);
 
       if (denial === 'own_request') {
         throw new ForbiddenException('You cannot review your own request');
       }
       if (denial === 'out_of_scope') {
         throw new ForbiddenException('This employee does not report to you');
+      }
+      if (!canReviewRequest(reviewFacts)) {
+        throw new ForbiddenException(
+          'Only managers and HR can review requests',
+        );
       }
 
       if (

@@ -84,22 +84,18 @@ describe('Attendance and pagination (integration)', () => {
       ).toBe(1);
     });
 
-    // TODO: known bug. Two simultaneous check-ins both pass the "already
-    // checked in" lookup; the unique key stops the second insert, but the
-    // error reaches the client as a 500 instead of the 400 message.
-    it.failing(
-      'answers a simultaneous second check-in with 400, not a database error',
-      async () => {
-        const results = await Promise.allSettled([
-          attendance.checkIn(org.employee.user_id),
-          attendance.checkIn(org.employee.user_id),
-        ]);
-        const rejected = results.find((r) => r.status === 'rejected');
-        expect((rejected as PromiseRejectedResult).reason).toBeInstanceOf(
-          HttpException,
-        );
-      },
-    );
+    it('answers a simultaneous second check-in with 400, not a database error', async () => {
+      const results = await Promise.allSettled([
+        attendance.checkIn(org.employee.user_id),
+        attendance.checkIn(org.employee.user_id),
+      ]);
+      const rejected = results.find((r) => r.status === 'rejected');
+      const reason = (rejected as PromiseRejectedResult)
+        .reason as HttpException;
+      expect(reason).toBeInstanceOf(HttpException);
+      expect(reason.getStatus()).toBe(400);
+      expect(reason.message).toBe('You have already checked in today');
+    });
 
     it('reads only the dates inside the salary month', async () => {
       for (const date of [
@@ -201,27 +197,21 @@ describe('Attendance and pagination (integration)', () => {
       expect(all[0].user.password).toBeUndefined();
     });
 
-    // TODO: known bug. NotificationsService.findMine orders by created_at
-    // only. Rows written by one createMany share the same timestamp, so the
-    // page boundaries are not stable: some rows repeat, others never show.
-    it.failing(
-      'walks every notification once when many share the same timestamp',
-      async () => {
-        const notifications = ctx.moduleRef.get(NotificationsService);
-        await notifications.createMany(
-          Array.from({ length: 25 }, (_, i) => ({
-            user_id: org.employee.user_id,
-            type: NotificationType.TASK_ASSIGNED,
-            title: `n${i}`,
-            message: 'm',
-          })),
-        );
-        const { all, total } = await pageThrough((page) =>
-          notifications.findMine(org.employee.user_id, { page, limit: 10 }),
-        );
-        expect(total).toBe(25);
-        expect(new Set(all.map((n) => n.notification_id)).size).toBe(25);
-      },
-    );
+    it('walks every notification once when many share the same timestamp', async () => {
+      const notifications = ctx.moduleRef.get(NotificationsService);
+      await notifications.createMany(
+        Array.from({ length: 25 }, (_, i) => ({
+          user_id: org.employee.user_id,
+          type: NotificationType.TASK_ASSIGNED,
+          title: `n${i}`,
+          message: 'm',
+        })),
+      );
+      const { all, total } = await pageThrough((page) =>
+        notifications.findMine(org.employee.user_id, { page, limit: 10 }),
+      );
+      expect(total).toBe(25);
+      expect(new Set(all.map((n) => n.notification_id)).size).toBe(25);
+    });
   });
 });

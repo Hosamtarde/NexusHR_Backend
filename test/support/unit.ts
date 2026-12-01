@@ -70,7 +70,7 @@ export interface RepoStub {
   delete: StubFn;
   remove: StubFn;
   createQueryBuilder: StubFn;
-  manager: { query: StubFn };
+  manager: { query: StubFn; count?: StubFn };
 }
 
 export function repoStub(): RepoStub {

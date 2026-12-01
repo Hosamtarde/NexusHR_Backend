@@ -447,15 +447,16 @@ describe('RequestsService', () => {
       expect(schedules).toEqual([]);
     });
 
-    // TODO: known bug. ReviewRequestDto accepts status "pending", so a
-    // reviewer can "review" a request back to pending: it stays open but now
-    // carries reviewed_by. See docs/TESTING.md, "Known bugs and gaps".
-    it.failing('rejects a review whose status is pending', async () => {
+    it('rejects a review whose status is pending', async () => {
       reviewerRole = Role.HR_ADMIN;
       txRepo.findOne.mockResolvedValue(pending());
       await expect(
         service.review(9, { status: RequestStatus.PENDING }, 1),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(
+        new BadRequestException('A review must approve or reject the request'),
+      );
+      expect(txRepo.save).not.toHaveBeenCalled();
+      expect(consumed).toEqual([]);
     });
   });
 

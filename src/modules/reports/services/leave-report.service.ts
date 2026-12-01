@@ -7,6 +7,7 @@ import { DepartmentEntity } from '../../departments/department.entity';
 import { ReportQueryDto } from '../dto/report-query.dto';
 import { ReportResult } from '../interfaces/report-result.interface';
 import { ReportScope } from '../interfaces/report-scope.interface';
+import { applyReportScope } from '../report-scope.helper';
 import { LOW_LEAVE_BALANCE_THRESHOLD } from '../../../common/constants/notification.constants';
 
 interface LeaveRow {
@@ -51,11 +52,7 @@ export class LeaveReportService {
       .addOrderBy('u.first_name', 'ASC')
       .addOrderBy('lt.type_name', 'ASC');
 
-    if (scope.departmentIds) {
-      builder.andWhere('p.department_id IN (:...departmentIds)', {
-        departmentIds: scope.departmentIds,
-      });
-    }
+    applyReportScope(builder, scope);
 
     const raw = await builder.getRawMany<LeaveRow>();
 
@@ -128,11 +125,7 @@ export class LeaveReportService {
       .where('u.status = true')
       .andWhere('b.balance_id IS NULL');
 
-    if (scope.departmentIds) {
-      builder.andWhere('p.department_id IN (:...departmentIds)', {
-        departmentIds: scope.departmentIds,
-      });
-    }
+    applyReportScope(builder, scope);
 
     return builder.getCount();
   }

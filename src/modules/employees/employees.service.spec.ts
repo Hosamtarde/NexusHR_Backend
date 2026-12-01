@@ -1,6 +1,12 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EmployeesService } from './employees.service';
+import { AUTH_EVENTS } from '../../common/events/auth-events';
 import { EmploymentType, Role } from '../../common/enums/enums';
 import { UserEntity } from '../users/user.entity';
 import { repoStub, RepoStub, flushPromises } from '../../../test/support/unit';
@@ -10,6 +16,8 @@ describe('EmployeesService', () => {
   let profiles: RepoStub;
   let saved: { entity: string; value: Record<string, unknown> }[];
   let chat: { calls: unknown[][] };
+  let accessChanged: unknown[];
+  let departments: number[];
   let service: EmployeesService;
 
   const dto = {
@@ -44,9 +52,14 @@ describe('EmployeesService', () => {
         return Promise.resolve(row);
       },
     };
+    departments = [2, 4];
     const dataSource = {
       transaction: (work: (m: typeof manager) => Promise<unknown>) =>
         work(manager),
+      getRepository: () => ({
+        count: ({ where }: { where: { department_id: number } }) =>
+          Promise.resolve(departments.includes(where.department_id) ? 1 : 0),
+      }),
     };
     const provisioning = {
       provisionEmployee: (...args: unknown[]) => {
@@ -62,11 +75,17 @@ describe('EmployeesService', () => {
         return Promise.resolve();
       },
     };
+    accessChanged = [];
+    const emitter = new EventEmitter2();
+    emitter.on(AUTH_EVENTS.USER_ACCESS_CHANGED, (event) =>
+      accessChanged.push(event),
+    );
     service = new EmployeesService(
       users as never,
       profiles as never,
       dataSource as never,
       provisioning as never,
+      emitter,
     );
   });
 
@@ -96,6 +115,15 @@ describe('EmployeesService', () => {
       await service.create(dto);
       await flushPromises();
       expect(chat.calls).toEqual([['provision', 31, 'Secret123']]);
+    });
+
+    it('rejects a department that does not exist with 400, before any write', async () => {
+      await expect(
+        service.create({ ...dto, department_id: 99 }),
+      ).rejects.toThrow(
+        new BadRequestException('Department #99 does not exist'),
+      );
+      expect(saved).toEqual([]);
     });
 
     it('refuses an email that is already used', async () => {
@@ -152,6 +180,13 @@ describe('EmployeesService', () => {
       expect(chat.calls).toEqual([['sync', 31, 2]]);
     });
 
+    it('rejects a move to a department that does not exist', async () => {
+      await expect(service.update(31, { department_id: 99 })).rejects.toThrow(
+        'Department #99 does not exist',
+      );
+      expect(profiles.update).not.toHaveBeenCalled();
+    });
+
     it('returns 404 for an unknown employee', async () => {
       profiles.findOne.mockResolvedValue(null);
       await expect(service.update(99, {})).rejects.toThrow(NotFoundException);
@@ -168,6 +203,12 @@ describe('EmployeesService', () => {
       expect(users.remove).not.toHaveBeenCalled();
       expect(profiles.remove).not.toHaveBeenCalled();
       expect(chat.calls).toEqual([['deactivate', 31]]);
+    });
+
+    it('tells the auth layer so cached sessions of the user are dropped', async () => {
+      profiles.findOne.mockResolvedValue({ user_id: 31 });
+      await service.remove(31);
+      expect(accessChanged).toEqual([{ userId: 31 }]);
     });
 
     it('returns 404 for an unknown employee', async () => {
