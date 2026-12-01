@@ -328,18 +328,43 @@ describe('Database constraints (integration)', () => {
       ).toBe(0);
     });
 
-    // TODO: known bug. salary_month is a full date and both the service check
-    // and uq_payroll_user_month compare the exact date, so the same month can
-    // be paid twice by sending another day of that month.
-    it.failing(
-      'refuses a second payslip for the same month sent with another day',
-      async () => {
-        const payroll = ctx.moduleRef.get(PayrollService);
-        await payroll.generateForEmployee(org.employee.user_id, '2026-02-01');
-        await expect(
-          payroll.generateForEmployee(org.employee.user_id, '2026-02-15'),
-        ).rejects.toThrow(HttpException);
-      },
-    );
+    it('refuses a second payslip for the same month sent with another day', async () => {
+      const payroll = ctx.moduleRef.get(PayrollService);
+      await factory.approvedLoan({
+        userId: org.employee.user_id,
+        amount: 600,
+        months: 3,
+        reviewedBy: org.hr.user_id,
+      });
+      const first = await payroll.generateForEmployee(
+        org.employee.user_id,
+        '2026-02-01',
+      );
+      const error = await failure(
+        payroll.generateForEmployee(org.employee.user_id, '2026-02-15'),
+      );
+
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(409);
+      expect(first.salary_month).toBe('2026-02-01');
+      expect(
+        await ctx.dataSource.query(
+          'SELECT COUNT(*) AS n FROM payroll_records WHERE user_id = ?',
+          [org.employee.user_id],
+        ),
+      ).toEqual([{ n: '1' }]);
+      expect(
+        await ctx.dataSource.query(
+          "SELECT COUNT(*) AS n FROM loan_repayments WHERE repayment_status = 'paid'",
+        ),
+      ).toEqual([{ n: '1' }]);
+    });
+
+    it('stores a mid-month request as the first day of the month', async () => {
+      const payslip = await ctx.moduleRef
+        .get(PayrollService)
+        .generateForEmployee(org.employee2.user_id, '2026-03-20');
+      expect(payslip.salary_month).toBe('2026-03-01');
+    });
   });
 });

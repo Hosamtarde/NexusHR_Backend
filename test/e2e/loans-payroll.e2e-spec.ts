@@ -145,7 +145,7 @@ describe('Loan and payroll flow (e2e)', () => {
     const res = await api
       .by(org.hr, 'post', '/payroll/generate')
       .send({ salary_month: '2099-01-01', user_id: org.employee.user_id })
-      .expect(400);
+      .expect(409);
     expect(message(res)).toContain('already generated');
   });
 
@@ -210,31 +210,35 @@ describe('Loan and payroll flow (e2e)', () => {
       .expect(400);
   });
 
-  // TODO: known bug. loan_repayments.payroll_id references the payslip with
-  // ON DELETE NO ACTION, so deleting a payslip that paid an instalment fails
-  // with a 500 (and the instalment would stay "paid" anyway).
-  it.failing(
-    'deletes a payslip that paid an instalment without a server error',
-    async () => {
-      const res = await api.by(
-        org.hr,
-        'delete',
-        `/payroll/${payslip.payroll_id}`,
-      );
-      expect(res.status).toBeLessThan(500);
-    },
-  );
+  it('refuses with 409 to delete a payslip that paid an instalment', async () => {
+    const res = await api
+      .by(org.hr, 'delete', `/payroll/${payslip.payroll_id}`)
+      .expect(409);
+    expect(message(res)).toBe(
+      `Payroll record #${payslip.payroll_id} paid a loan instalment and cannot be deleted`,
+    );
+    await api.by(org.hr, 'get', `/payroll/${payslip.payroll_id}`).expect(200);
+  });
 
-  // TODO: known bug. salary_month is compared as a full date (see the
-  // integration test): another day of the same month pays it again and
-  // takes a second instalment.
-  it.failing(
-    'refuses a second payslip for the same month sent with another day',
-    async () => {
-      await api
-        .by(org.hr, 'post', '/payroll/generate')
-        .send({ salary_month: '2099-01-15', user_id: org.employee.user_id })
-        .expect(400);
-    },
-  );
+  it('still deletes a payslip without a linked instalment', async () => {
+    const res = await api
+      .by(org.hr, 'post', '/payroll/generate')
+      .send({ salary_month: '2099-05-01', user_id: org.employee2.user_id })
+      .expect(201);
+    const id = data<Payslip>(res).payroll_id;
+    await api.by(org.hr, 'delete', `/payroll/${id}`).expect(200);
+    await api.by(org.hr, 'get', `/payroll/${id}`).expect(404);
+  });
+
+  it('refuses a second payslip for the same month sent with another day', async () => {
+    const before = await schedule();
+    const res = await api
+      .by(org.hr, 'post', '/payroll/generate')
+      .send({ salary_month: '2099-01-15', user_id: org.employee.user_id })
+      .expect(409);
+    expect(message(res)).toBe(
+      'Payroll for this employee already generated for 2099-01-01',
+    );
+    expect((await schedule()).installments_paid).toBe(before.installments_paid);
+  });
 });
