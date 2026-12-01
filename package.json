@@ -16,7 +16,7 @@
     "migration:revert": "npm run typeorm -- migration:revert",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main",
+    "start:prod": "node scripts/start-prod.js",
     "lint": "eslint \"{src,apps,libs,test,load}/**/*.ts\" --fix",
     "test": "node --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js --watch",
