@@ -1,5 +1,11 @@
 import { NotFoundException, StreamableFile } from '@nestjs/common';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  promises as fsp,
+  writeFileSync,
+} from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { RecruitmentController } from './recruitment.controller';
@@ -26,9 +32,14 @@ describe('RecruitmentController files', () => {
     controller = new RecruitmentController(service as never);
   });
 
-  afterEach(() => {
+  // Every file operation of a test is awaited inside the test, so nothing is
+  // still writing or reading when the folder goes. A failed removal must not
+  // surface after the test ended.
+  afterEach(async () => {
     jest.restoreAllMocks();
-    rmSync(dir, { recursive: true, force: true });
+    await fsp
+      .rm(dir, { recursive: true, force: true, maxRetries: 3 })
+      .catch(() => undefined);
   });
 
   const upload = (name: string, content: string) => {
@@ -57,7 +68,7 @@ describe('RecruitmentController files', () => {
     });
 
     it('rejects and deletes a renamed non-PDF file', async () => {
-      const file = upload('fake.pdf', 'MZ\x90\x00 executable');
+      const file = upload('fake.pdf', 'plain text, not a PDF');
       await expect(controller.apply(dto, file)).rejects.toThrow(
         'The uploaded file is not a valid PDF',
       );
@@ -82,6 +93,13 @@ describe('RecruitmentController files', () => {
         type: 'application/pdf',
         disposition: 'attachment; filename="cv-6.pdf"',
       });
+      // Read the stream to the end so it is closed before the folder is
+      // removed; an unread stream would open the file after the test ended.
+      const chunks: Buffer[] = [];
+      for await (const chunk of file.getStream()) {
+        chunks.push(chunk as Buffer);
+      }
+      expect(Buffer.concat(chunks).toString()).toBe('%PDF-1.4');
     });
 
     it('returns 404 when the file is missing from storage', async () => {

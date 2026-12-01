@@ -179,13 +179,14 @@ export class RecruitmentService {
     if (fileName) {
       const filePath = join(process.cwd(), 'uploads', fileName);
       try {
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
-        }
+        fs.unlinkSync(filePath);
       } catch (error) {
-        this.logger.warn(
-          `Application #${id} deleted but its CV file was not: ${(error as Error).message}`,
-        );
+        // A file that is already gone needs no cleanup.
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          this.logger.warn(
+            `Application #${id} deleted but its CV file was not: ${(error as Error).message}`,
+          );
+        }
       }
     }
 
