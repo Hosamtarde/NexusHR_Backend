@@ -11,7 +11,7 @@ describe('ReportFormatInterceptor', () => {
   let interceptor: ReportFormatInterceptor;
 
   const report = (rows = 2): ReportResult => ({
-    title: 'تقرير الحضور: نوفمبر/2026',
+    title: 'Attendance Report: November/2026',
     period: { from: '2026-11-01', to: '2026-11-30' },
     columns: [{ key: 'a', label: 'A', type: 'text' }],
     rows: Array.from({ length: rows }, (_, i) => ({ a: i })),
@@ -76,7 +76,9 @@ describe('ReportFormatInterceptor', () => {
     expect(headers['Content-Type']).toBe('application/pdf');
     const encoded = headers['Content-Disposition'].split("UTF-8''")[1];
     const name = decodeURIComponent(encoded);
-    expect(name).toBe('تقرير الحضور نوفمبر2026 2026-11-01_2026-11-30.pdf');
+    expect(name).toBe(
+      'Attendance Report November2026 2026-11-01_2026-11-30.pdf',
+    );
     expect(built).toEqual(['pdf']);
   });
 

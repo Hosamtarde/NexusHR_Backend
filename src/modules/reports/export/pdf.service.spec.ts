@@ -49,7 +49,7 @@ jest.mock('puppeteer', () => ({
 
 describe('PdfService', () => {
   const report = (columns = 3, rows = 1): ReportResult => ({
-    title: 'تقرير <الرواتب>',
+    title: 'Payroll <Report>',
     period: { from: '2026-11-01', to: '2026-11-30' },
     columns: Array.from({ length: columns }, (_, i) => ({
       key: `c${i}`,
@@ -74,7 +74,7 @@ describe('PdfService', () => {
 
     expect(pdf.subarray(0, 4).toString()).toBe('%PDF');
     const html = browser.pages[0].html;
-    expect(html).toContain('تقرير &lt;الرواتب&gt;');
+    expect(html).toContain('Payroll &lt;Report&gt;');
     expect(html).toContain('2026-11-01 — 2026-11-30');
     expect(html).toContain('2026-11-30 10:15');
     expect(html).toContain('1,234.50 ₪');

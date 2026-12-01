@@ -5,16 +5,16 @@ const ASSIGNER = 1;
 const USERS = [3, 4, 5];
 
 const TITLES = [
-  'إعداد خطة الحملة التسويقية',
-  'مراجعة عروض الموردين',
-  'تحديث قاعدة بيانات العملاء',
-  'تقرير أداء الربع الثالث',
-  'تنسيق فعالية الإطلاق',
-  'تحليل نتائج استبيان الرضا',
-  'إعادة تصميم النشرة البريدية',
-  'متابعة طلبات الدعم المتأخرة',
-  'إعداد عرض تقديمي للإدارة',
-  'أرشفة ملفات المشاريع المنتهية',
+  'Prepare the marketing campaign plan',
+  'Review supplier offers',
+  'Update the customer database',
+  'Q3 performance report',
+  'Coordinate the launch event',
+  'Analyze the satisfaction survey results',
+  'Redesign the newsletter',
+  'Follow up on overdue support tickets',
+  'Prepare a presentation for management',
+  'Archive the files of finished projects',
 ];
 
 const PRIORITIES = ['low', 'medium', 'high'];
@@ -45,7 +45,7 @@ function dateAfter(days) {
       [
         ASSIGNER,
         TITLES[index],
-        'مهمة تجريبية لاختبار تقارير المهام',
+        'Sample task for testing the task reports',
         deadline,
         priority,
         'to-do',
