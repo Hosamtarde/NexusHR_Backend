@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-01T18:13:48.613Z",
+  "startedAt": "2026-12-01T18:23:53.180Z",
   "options": {
     "levels": [
       500
@@ -20,7 +20,7 @@
     "merge": false,
     "stress": true
   },
-  "uvThreadpoolSize": "default (4)",
+  "uvThreadpoolSize": "12",
   "users": 650,
   "poolAccounts": 40000,
   "machine": {
@@ -36,35 +36,35 @@
       "scenario": "login",
       "connections": 500,
       "durationSec": 20,
-      "requests": 653,
-      "rps": 32.7,
-      "p50": 7821.7,
-      "p95": 9792.2,
-      "p99": 9979.1,
-      "max": 10000.9,
-      "errorRate": 0.347,
-      "availability": 0.653,
+      "requests": 2892,
+      "rps": 144.6,
+      "p50": 3053,
+      "p95": 5809.5,
+      "p99": 7211.5,
+      "max": 7262.6,
+      "errorRate": 0,
+      "availability": 1,
       "status": {
-        "200": 653
+        "200": 2892
       },
       "socketErrors": 0,
-      "timeouts": 347,
+      "timeouts": 0,
       "errorSamples": []
     },
     {
       "scenario": "auth-me",
       "connections": 500,
       "durationSec": 20,
-      "requests": 22060,
-      "rps": 1103,
-      "p50": 439.8,
-      "p95": 605.4,
-      "p99": 691.4,
-      "max": 873.7,
+      "requests": 30592,
+      "rps": 1529.6,
+      "p50": 312.7,
+      "p95": 456.4,
+      "p99": 509.6,
+      "max": 667.7,
       "errorRate": 0,
       "availability": 1,
       "status": {
-        "200": 22060
+        "200": 30592
       },
       "socketErrors": 0,
       "timeouts": 0,
@@ -74,16 +74,16 @@
       "scenario": "checkin-checkout",
       "connections": 500,
       "durationSec": 20,
-      "requests": 5500,
-      "rps": 275,
-      "p50": 1768.1,
-      "p95": 2074.9,
-      "p99": 2128.6,
-      "max": 2156.6,
+      "requests": 6189,
+      "rps": 309.5,
+      "p50": 1206.1,
+      "p95": 2815.9,
+      "p99": 3102,
+      "max": 3150,
       "errorRate": 0,
       "availability": 1,
       "status": {
-        "201": 5500
+        "201": 6189
       },
       "socketErrors": 0,
       "timeouts": 0,
@@ -93,16 +93,16 @@
       "scenario": "requests-list",
       "connections": 500,
       "durationSec": 20,
-      "requests": 8709,
-      "rps": 435.5,
-      "p50": 1102,
-      "p95": 1805.6,
-      "p99": 2396.6,
-      "max": 2529.1,
+      "requests": 4321,
+      "rps": 216.1,
+      "p50": 1897.4,
+      "p95": 4187.4,
+      "p99": 4842,
+      "max": 5217.9,
       "errorRate": 0,
       "availability": 1,
       "status": {
-        "200": 8709
+        "200": 4321
       },
       "socketErrors": 0,
       "timeouts": 0,
@@ -112,16 +112,16 @@
       "scenario": "notifications",
       "connections": 500,
       "durationSec": 20,
-      "requests": 15438,
-      "rps": 771.9,
-      "p50": 616.9,
-      "p95": 1048.4,
-      "p99": 1248.4,
-      "max": 1467.4,
+      "requests": 7801,
+      "rps": 390.1,
+      "p50": 1205.5,
+      "p95": 1691.3,
+      "p99": 2299.1,
+      "max": 2359.3,
       "errorRate": 0,
       "availability": 1,
       "status": {
-        "200": 15438
+        "200": 7801
       },
       "socketErrors": 0,
       "timeouts": 0,
@@ -131,16 +131,16 @@
       "scenario": "dashboard",
       "connections": 500,
       "durationSec": 20,
-      "requests": 5308,
-      "rps": 265.4,
-      "p50": 1817.5,
-      "p95": 2623.7,
-      "p99": 3060.8,
-      "max": 3214.1,
+      "requests": 3350,
+      "rps": 167.5,
+      "p50": 2862.3,
+      "p95": 3932.8,
+      "p99": 4128.8,
+      "max": 4229.5,
       "errorRate": 0,
       "availability": 1,
       "status": {
-        "200": 5308
+        "200": 3350
       },
       "socketErrors": 0,
       "timeouts": 0,
@@ -150,22 +150,22 @@
       "scenario": "mixed",
       "connections": 500,
       "durationSec": 20,
-      "requests": 9961,
-      "rps": 498.1,
-      "p50": 814.7,
-      "p95": 2211,
-      "p99": 2552.9,
-      "max": 5027.4,
+      "requests": 6366,
+      "rps": 318.3,
+      "p50": 1451.2,
+      "p95": 2702.5,
+      "p99": 3185.5,
+      "max": 4097.3,
       "errorRate": 0,
       "availability": 1,
       "status": {
-        "200": 9461,
-        "201": 500
+        "200": 5906,
+        "201": 460
       },
       "socketErrors": 0,
       "timeouts": 0,
       "errorSamples": []
     }
   ],
-  "serverAlive": "yes: the process is running and POST /auth/login answered 200 in 402 ms"
+  "serverAlive": "yes: the process is running and POST /auth/login answered 200 in 526 ms"
 }
