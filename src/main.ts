@@ -1,7 +1,8 @@
 import { NestFactory } from '@nestjs/core';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
+import { createSwaggerDocument } from './swagger.setup';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -10,15 +11,7 @@ async function bootstrap() {
   configureApp(app);
 
   if (!isProduction) {
-    const config = new DocumentBuilder()
-      .setTitle('HRMS API')
-      .setDescription(
-        'Human Resource Management System - Backend API Documentation',
-      )
-      .setVersion('1.0')
-      .addBearerAuth()
-      .build();
-    const document = SwaggerModule.createDocument(app, config);
+    const document = createSwaggerDocument(app);
     SwaggerModule.setup('api/docs', app, document);
   }
 

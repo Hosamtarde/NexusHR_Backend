@@ -13,7 +13,12 @@ import {
 import { PaymentType } from '../../../common/enums/enums';
 
 export class CreateLeaveTypeDto {
-  @ApiProperty({ example: 'Maternity leave' })
+  @ApiProperty({
+    example: 'Maternity leave',
+    minLength: 2,
+    maxLength: 100,
+    description: 'Must be unique',
+  })
   @IsString()
   @IsNotEmpty()
   @Length(2, 100)
@@ -23,7 +28,13 @@ export class CreateLeaveTypeDto {
   @IsEnum(PaymentType)
   payment_type!: PaymentType;
 
-  @ApiProperty({ example: 70 })
+  @ApiProperty({
+    type: 'integer',
+    example: 70,
+    minimum: 0,
+    maximum: 365,
+    description: 'Days per year',
+  })
   @IsInt()
   @Min(0)
   @Max(365)

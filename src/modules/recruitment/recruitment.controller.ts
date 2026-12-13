@@ -15,6 +15,28 @@ import {
   NotFoundException,
   StreamableFile,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
+  ACCESS,
+  ApiErrorResponses,
+  ApiSuccessResponse,
+  INVALID_ID,
+  INVALID_PAGINATION,
+  RATE_LIMITED,
+  ROLE_FORBIDDEN,
+  UNAUTHORIZED,
+} from '../../common/decorators/api-docs.decorator';
+import { ApplyFormDto } from './dto/apply-form.dto';
+import { ApplicationResponseDto } from './dto/application-response.dto';
+import { MessageResponseDto } from '../../common/dto/api-response.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { diskStorage } from 'multer';
@@ -22,7 +44,6 @@ import { randomUUID } from 'crypto';
 import { promises as fsp } from 'fs';
 import { UpdateApplicationStatusDto } from './dto/update-status.dto';
 import { ScheduleInterviewDto } from './dto/schedule-interview.dto';
-import { ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { RecruitmentService } from './recruitment.service';
 import { UploadCleanupInterceptor } from './upload-cleanup.interceptor';
 import { ApplyDto } from './dto/apply.dto';
@@ -36,10 +57,26 @@ import { basename, join } from 'path';
 
 const PDF_SIGNATURE = '%PDF-';
 
+@ApiTags('recruitment')
 @Controller('recruitment')
 export class RecruitmentController {
   constructor(private readonly recruitmentService: RecruitmentService) {}
 
+  @ApiOperation({
+    summary: 'Apply for a job',
+    description: `${ACCESS.PUBLIC}\n\nA multipart form with the data of the applicant and the CV.`,
+  })
+  @ApiBody({ type: ApplyFormDto })
+  @ApiSuccessResponse({
+    status: 201,
+    type: ApplicationResponseDto,
+    description: 'The new application, with status `pending`',
+  })
+  @ApiErrorResponses({
+    400: 'A field is invalid, or the CV is missing or is not a real PDF file',
+    413: 'The CV is larger than 5 MB',
+    429: 'More than 3 applications per hour',
+  })
   @Post('apply')
   @Throttle({ default: { limit: 3, ttl: 3600000 } })
   @ApiConsumes('multipart/form-data')
@@ -96,6 +133,18 @@ export class RecruitmentController {
   }
 
   @ApiBearerAuth()
+  @ApiOperation({ summary: 'List applications', description: ACCESS.HR })
+  @ApiSuccessResponse({
+    type: ApplicationResponseDto,
+    as: 'page',
+    description: 'A page of applications, newest first',
+  })
+  @ApiErrorResponses({
+    400: INVALID_PAGINATION,
+    401: UNAUTHORIZED,
+    403: ROLE_FORBIDDEN,
+    429: RATE_LIMITED,
+  })
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.HR_ADMIN)
@@ -104,6 +153,25 @@ export class RecruitmentController {
   }
 
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Download the CV of an application',
+    description: ACCESS.HR,
+  })
+  @ApiParam({ name: 'id', type: 'integer', description: 'Application id' })
+  @ApiResponse({
+    status: 200,
+    description: 'The PDF file, as an attachment',
+    content: {
+      'application/pdf': { schema: { type: 'string', format: 'binary' } },
+    },
+  })
+  @ApiErrorResponses({
+    400: INVALID_ID,
+    401: UNAUTHORIZED,
+    403: ROLE_FORBIDDEN,
+    404: 'The application does not exist, or its file is missing',
+    429: RATE_LIMITED,
+  })
   @Get(':id/cv')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.HR_ADMIN)
@@ -131,6 +199,19 @@ export class RecruitmentController {
   }
 
   @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get an application', description: ACCESS.HR })
+  @ApiParam({ name: 'id', type: 'integer', description: 'Application id' })
+  @ApiSuccessResponse({
+    type: ApplicationResponseDto,
+    description: 'The application',
+  })
+  @ApiErrorResponses({
+    400: INVALID_ID,
+    401: UNAUTHORIZED,
+    403: ROLE_FORBIDDEN,
+    404: 'The application does not exist',
+    429: RATE_LIMITED,
+  })
   @Get(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.HR_ADMIN)
@@ -139,6 +220,22 @@ export class RecruitmentController {
   }
 
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Change the status of an application',
+    description: `${ACCESS.HR}\n\nAllowed changes:\n\n- \`pending\` to \`shortlisted\` or \`rejected\`\n- \`shortlisted\` to \`rejected\`\n- \`interview_scheduled\` to \`accepted\` or \`rejected\`\n\n\`interview_scheduled\` can only be set by \`PUT /recruitment/{id}/interview\`.`,
+  })
+  @ApiParam({ name: 'id', type: 'integer', description: 'Application id' })
+  @ApiSuccessResponse({
+    type: ApplicationResponseDto,
+    description: 'The updated application',
+  })
+  @ApiErrorResponses({
+    400: 'The id or the body is invalid, or this change of status is not allowed',
+    401: UNAUTHORIZED,
+    403: ROLE_FORBIDDEN,
+    404: 'The application does not exist',
+    429: RATE_LIMITED,
+  })
   @Put(':id/status')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.HR_ADMIN)
@@ -150,6 +247,22 @@ export class RecruitmentController {
   }
 
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Schedule an interview',
+    description: `${ACCESS.HR}\n\nFor an application that is \`shortlisted\`, or \`interview_scheduled\` to move the interview. Sets the meeting link.`,
+  })
+  @ApiParam({ name: 'id', type: 'integer', description: 'Application id' })
+  @ApiSuccessResponse({
+    type: ApplicationResponseDto,
+    description: 'The application with its interview',
+  })
+  @ApiErrorResponses({
+    400: 'The id or the body is invalid, the time is not in the future, or the application is in another status',
+    401: UNAUTHORIZED,
+    403: ROLE_FORBIDDEN,
+    404: 'The application does not exist',
+    429: RATE_LIMITED,
+  })
   @Put(':id/interview')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.HR_ADMIN)
@@ -161,6 +274,19 @@ export class RecruitmentController {
   }
 
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Delete an application',
+    description: `${ACCESS.HR}\n\nThe CV file is deleted too.`,
+  })
+  @ApiParam({ name: 'id', type: 'integer', description: 'Application id' })
+  @ApiSuccessResponse({ type: MessageResponseDto, description: 'Deleted' })
+  @ApiErrorResponses({
+    400: INVALID_ID,
+    401: UNAUTHORIZED,
+    403: ROLE_FORBIDDEN,
+    404: 'The application does not exist',
+    429: RATE_LIMITED,
+  })
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.HR_ADMIN)

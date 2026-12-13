@@ -10,7 +10,7 @@ import {
 import { NotificationType } from '../../../common/enums/enums';
 
 export class CreateNotificationDto {
-  @ApiProperty({ example: 3 })
+  @ApiProperty({ type: 'integer', example: 3 })
   @IsInt()
   user_id!: number;
 
@@ -18,7 +18,11 @@ export class CreateNotificationDto {
   @IsEnum(NotificationType)
   type!: NotificationType;
 
-  @ApiProperty({ example: 'Leave request approved' })
+  @ApiProperty({
+    example: 'Leave request approved',
+    minLength: 1,
+    maxLength: 150,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
@@ -26,13 +30,15 @@ export class CreateNotificationDto {
 
   @ApiProperty({
     example: 'Khaled Mansour approved your leave from October 5 to 8.',
+    minLength: 1,
+    maxLength: 500,
   })
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)
   message!: string;
 
-  @ApiPropertyOptional({ example: '/requests/12' })
+  @ApiPropertyOptional({ example: '/requests/12', maxLength: 255 })
   @IsOptional()
   @IsString()
   @MaxLength(255)

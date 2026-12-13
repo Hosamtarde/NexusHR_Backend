@@ -17,7 +17,11 @@ export class SubmitReviewDto {
   @IsString()
   reviewer_comment?: string;
 
-  @ApiProperty({ type: [ScoreItemDto] })
+  @ApiProperty({
+    type: [ScoreItemDto],
+    minItems: 1,
+    description: 'Exactly one score for every criterion of the plan',
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })

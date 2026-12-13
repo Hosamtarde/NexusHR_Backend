@@ -4,6 +4,7 @@ import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
 export class PaginationDto {
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Page number, starting from 1',
     default: 1,
     minimum: 1,
@@ -15,6 +16,7 @@ export class PaginationDto {
   page: number = 1;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Number of items per page',
     default: 10,
     minimum: 1,
