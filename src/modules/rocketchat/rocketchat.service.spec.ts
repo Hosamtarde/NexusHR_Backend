@@ -86,6 +86,55 @@ describe('RocketChatService password and session calls', () => {
     });
   });
 
+  describe('findUser', () => {
+    const UNRELATED = {
+      _id: 'rc-other',
+      username: 'someone.else',
+      emails: [{ address: 'other@b.com' }],
+    };
+
+    it('matches by email regardless of case', async () => {
+      mockFetch(200, {
+        success: true,
+        users: [
+          UNRELATED,
+          { _id: 'rc-1', username: 'legacy', emails: [{ address: 'A@B.com' }] },
+        ],
+      });
+
+      const result = await buildService(ENABLED).findUser('a@b.COM', 'a.b');
+
+      expect(result?.user?._id).toBe('rc-1');
+    });
+
+    it('matches by username', async () => {
+      mockFetch(200, {
+        success: true,
+        users: [UNRELATED, { _id: 'rc-1', username: 'a.b' }],
+      });
+
+      const result = await buildService(ENABLED).findUser('a@b.com', 'a.b');
+
+      expect(result?.user?._id).toBe('rc-1');
+    });
+
+    it('returns { user: null } when the list only has unrelated users', async () => {
+      mockFetch(200, { success: true, users: [UNRELATED] });
+
+      await expect(
+        buildService(ENABLED).findUser('a@b.com', 'a.b'),
+      ).resolves.toEqual({ user: null });
+    });
+
+    it('returns null when the request fails', async () => {
+      mockFetch(500, { success: false });
+
+      await expect(
+        buildService(ENABLED).findUser('a@b.com', 'a.b'),
+      ).resolves.toBeNull();
+    });
+  });
+
   describe('setUserPassword', () => {
     it('updates the user through the admin endpoint', async () => {
       const fetchMock = mockFetch(200, { success: true });

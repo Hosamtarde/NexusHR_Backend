@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 export interface RocketChatUser {
   _id: string;
   username: string;
+  emails?: { address?: string }[];
 }
 
 export interface RocketChatChannel {
@@ -80,7 +81,9 @@ export class RocketChatService {
 
   /**
    * Looks an account up by email or username. Resolves to null when the
-   * request failed, and to { user: null } when no such account exists.
+   * request failed, and to { user: null } when no such account exists. The
+   * server may not apply the query and list unrelated users, so the results
+   * are checked against the requested email and username.
    */
   async findUser(
     email: string,
@@ -91,12 +94,20 @@ export class RocketChatService {
     });
     const result = await this.request<{ users?: RocketChatUser[] }>(
       'GET',
-      `users.list?query=${encodeURIComponent(query)}&fields=${encodeURIComponent('{"username":1}')}`,
+      `users.list?query=${encodeURIComponent(query)}&fields=${encodeURIComponent('{"username":1,"emails":1}')}`,
     );
     if (!result) {
       return null;
     }
-    return { user: result.users?.[0] ?? null };
+    const wantedEmail = email.toLowerCase();
+    const user = result.users?.find(
+      (candidate) =>
+        candidate.username === username ||
+        candidate.emails?.some(
+          (entry) => entry.address?.toLowerCase() === wantedEmail,
+        ),
+    );
+    return { user: user ?? null };
   }
 
   async setUserPassword(
