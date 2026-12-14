@@ -80,10 +80,12 @@ export class RocketChatService {
   }
 
   /**
-   * Looks an account up by email or username. Resolves to null when the
-   * request failed, and to { user: null } when no such account exists. The
-   * server may not apply the query and list unrelated users, so the results
-   * are checked against the requested email and username.
+   * Looks an account up by email. Resolves to null when the request failed,
+   * and to { user: null } when no account has that email. The server may not
+   * apply the query and list unrelated users, so the results are checked
+   * against the requested email. The username is only part of the query and
+   * never counts as a match: it is built from the part of the email before the
+   * @, so two different people can share it.
    */
   async findUser(
     email: string,
@@ -100,12 +102,10 @@ export class RocketChatService {
       return null;
     }
     const wantedEmail = email.toLowerCase();
-    const user = result.users?.find(
-      (candidate) =>
-        candidate.username === username ||
-        candidate.emails?.some(
-          (entry) => entry.address?.toLowerCase() === wantedEmail,
-        ),
+    const user = result.users?.find((candidate) =>
+      candidate.emails?.some(
+        (entry) => entry.address?.toLowerCase() === wantedEmail,
+      ),
     );
     return { user: user ?? null };
   }

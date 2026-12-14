@@ -92,6 +92,11 @@ describe('RocketChatService password and session calls', () => {
       username: 'someone.else',
       emails: [{ address: 'other@b.com' }],
     };
+    const SAME_USERNAME = {
+      _id: 'rc-namesake',
+      username: 'a.b',
+      emails: [{ address: 'a.b@other.com' }],
+    };
 
     it('matches by email regardless of case', async () => {
       mockFetch(200, {
@@ -107,15 +112,26 @@ describe('RocketChatService password and session calls', () => {
       expect(result?.user?._id).toBe('rc-1');
     });
 
-    it('matches by username', async () => {
+    it('picks the email match over an account with the same username', async () => {
       mockFetch(200, {
         success: true,
-        users: [UNRELATED, { _id: 'rc-1', username: 'a.b' }],
+        users: [
+          SAME_USERNAME,
+          { _id: 'rc-1', username: 'a.b.7', emails: [{ address: 'a@b.com' }] },
+        ],
       });
 
       const result = await buildService(ENABLED).findUser('a@b.com', 'a.b');
 
       expect(result?.user?._id).toBe('rc-1');
+    });
+
+    it('returns { user: null } when only the username matches', async () => {
+      mockFetch(200, { success: true, users: [SAME_USERNAME] });
+
+      await expect(
+        buildService(ENABLED).findUser('a@b.com', 'a.b'),
+      ).resolves.toEqual({ user: null });
     });
 
     it('returns { user: null } when the list only has unrelated users', async () => {
