@@ -36,6 +36,7 @@ const TAGS: [name: string, description: string][] = [
   ['notifications', 'Notifications of the signed-in user'],
   ['reports', 'Reports as JSON, Excel or PDF'],
   ['activity-logs', 'Audit trail of write operations'],
+  ['chatbot', 'Nexa, the assistant of the signed-in user'],
 ];
 
 /** The OpenAPI document, shared by main.ts and the test that checks it. */

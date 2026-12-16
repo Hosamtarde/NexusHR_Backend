@@ -173,4 +173,6 @@ export const ROUTE_POLICY: RouteRule[] = [
   { method: 'GET', path: '/org-chart/list', access: [E, M, H] },
   { method: 'GET', path: '/org-chart/:userId', access: [E, M, H] },
   { method: 'PUT', path: '/org-chart/:userId/manager', access: [H] },
+
+  { method: 'POST', path: '/chatbot/message', access: [E, M, H] },
 ];
