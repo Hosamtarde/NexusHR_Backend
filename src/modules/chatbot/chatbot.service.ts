@@ -112,7 +112,7 @@ export class ChatbotService {
     }
 
     this.logger.log(`User #${user.user_id}: tool ${tool.name}`);
-    const result = await this.api.get(tool.path, authorization);
+    const result = await this.api.get(tool.path(user.user_id), authorization);
     return answer(
       result.ok
         ? { result: tool.pick(result.data) }
