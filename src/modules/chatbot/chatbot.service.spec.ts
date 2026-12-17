@@ -1,5 +1,6 @@
 import { Role } from '../../common/enums/enums';
 import { ChatbotService } from './chatbot.service';
+import { ConversationMemory } from './conversation-memory';
 import {
   GeminiPart,
   GeminiRequest,
@@ -35,7 +36,11 @@ describe('ChatbotService', () => {
       generate: jest.fn<Promise<GeminiPart[]>, [GeminiRequest]>(),
     };
     api = { get: jest.fn().mockResolvedValue({ ok: true, data: [BALANCE] }) };
-    service = new ChatbotService(gemini as never, api as never);
+    service = new ChatbotService(
+      gemini as never,
+      api as never,
+      new ConversationMemory(),
+    );
   });
 
   const call = (name: string): GeminiPart => ({
@@ -142,6 +147,23 @@ describe('ChatbotService', () => {
     expect(result.reply).toBe('From the second');
     expect(last.model).toBe('second');
     expect(last.contents[0].parts).toEqual([{ text: 'my balance?' }]);
+  });
+
+  it('remembers the question before, for the same user only', async () => {
+    gemini.generate.mockImplementation(() =>
+      Promise.resolve([{ text: 'answer' }]),
+    );
+    const turns = (index: number) =>
+      gemini.generate.mock.calls[index][0].contents.map(
+        (turn) => turn.parts[0].text,
+      );
+
+    await service.reply('my balance?', USER, AUTH);
+    await service.reply('and the sick leave?', USER, AUTH);
+    await service.reply('hi', { ...USER, user_id: 5 }, AUTH);
+
+    expect(turns(1)).toEqual(['my balance?', 'answer', 'and the sick leave?']);
+    expect(turns(2)).toEqual(['hi']);
   });
 
   it('answers 503 when no model is available', async () => {

@@ -14,6 +14,7 @@ import {
   GeminiPart,
   ModelUnavailableError,
 } from './gemini.client';
+import { ConversationMemory } from './conversation-memory';
 import { InternalApiClient } from './internal-api.client';
 
 /** Model calls per message, so a confused model cannot loop forever. */
@@ -27,6 +28,7 @@ export class ChatbotService {
   constructor(
     private readonly gemini: GeminiClient,
     private readonly api: InternalApiClient,
+    private readonly memory: ConversationMemory,
   ) {}
 
   /**
@@ -39,9 +41,19 @@ export class ChatbotService {
     user: AuthenticatedUser,
     authorization: string,
   ): Promise<{ reply: string }> {
+    const key = `${user.user_id}:${user.role}`;
+    const history = this.memory.recall(key);
     for (const model of this.gemini.models) {
       try {
-        return await this.ask(model, message, user, authorization);
+        const reply = await this.ask(
+          model,
+          history,
+          message,
+          user,
+          authorization,
+        );
+        if (reply) this.memory.remember(key, message, reply);
+        return { reply: reply || NO_ANSWER };
       } catch (error) {
         if (!(error instanceof ModelUnavailableError)) throw error;
         this.logger.warn(`${model} is unavailable: ${error.message}`);
@@ -54,31 +66,35 @@ export class ChatbotService {
 
   /**
    * Asks the model, runs the tools it requests as the signed-in user, and
-   * sends the results back until it answers in text.
+   * sends the results back until it answers in text. Empty when it does not.
    */
   private async ask(
     model: string,
+    history: GeminiContent[],
     message: string,
     user: AuthenticatedUser,
     authorization: string,
-  ): Promise<{ reply: string }> {
+  ): Promise<string> {
     const tools = toolsForRole(user.role);
     const contents: GeminiContent[] = [
+      ...history,
       { role: 'user', parts: [{ text: message }] },
     ];
 
     for (let round = 0; round < MAX_ROUNDS; round += 1) {
       const parts = await this.gemini.generate({
         model,
-        systemPrompt: buildSystemPrompt(getToday()),
+        systemPrompt: buildSystemPrompt(getToday(), user.role),
         contents,
-        tools: tools.map(({ name, description }) => ({ name, description })),
+        tools: tools.map(({ name, description, parameters }) => ({
+          name,
+          description,
+          parameters,
+        })),
       });
 
       const calls = parts.flatMap((part) => part.functionCall ?? []);
-      if (!calls.length) {
-        return { reply: this.textOf(parts) || NO_ANSWER };
-      }
+      if (!calls.length) return this.textOf(parts);
 
       const results = await Promise.all(
         calls.map((call) => this.runTool(call, tools, user, authorization)),
@@ -88,7 +104,7 @@ export class ChatbotService {
     }
 
     this.logger.warn(`No answer after ${MAX_ROUNDS} rounds`);
-    return { reply: NO_ANSWER };
+    return '';
   }
 
   private async runTool(
@@ -111,11 +127,15 @@ export class ChatbotService {
       return answer({ error: 'This tool is not available' });
     }
 
-    this.logger.log(`User #${user.user_id}: tool ${tool.name}`);
-    const result = await this.api.get(tool.path(user.user_id), authorization);
+    this.logger.log(
+      `User #${user.user_id}: tool ${tool.name} ${JSON.stringify(call.args ?? {})}`,
+    );
+    const context = { userId: user.user_id, today: getToday() };
+    const args = call.args ?? {};
+    const result = await this.api.get(tool.path(context, args), authorization);
     return answer(
       result.ok
-        ? { result: tool.pick(result.data) }
+        ? { result: tool.pick(result.data, context, args) }
         : { error: 'The data could not be read' },
     );
   }
