@@ -125,7 +125,7 @@ function pickReport(data: unknown, _context: ToolContext, args: ToolArgs) {
     : {
         period,
         rows: [],
-        note: 'No such employee in the data this user may see',
+        note: 'This user may not see data about that person, who is outside their team, or the name is wrong. Do not say that the person has no data.',
         names: [...new Set(rows.map(nameOf))].slice(0, TEAM_PAGE_SIZE),
       };
 }

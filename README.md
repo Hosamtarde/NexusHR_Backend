@@ -285,7 +285,7 @@ Applicant  →  Employee  →  Manager  →  HR Admin
 | 13 | **Org Chart** | ✅ | `reports_to` column, recursive queries, cycle prevention, a single root, tree and list views |
 | 14 | **Data Integrity** | ⏳ | Unique constraints, locks, indexes, consistent dates |
 | 15 | **Training Recommendations** | 📋 Planned | Suggest courses from review gaps |
-| 16 | **Chatbot** | 📋 Planned | A chat assistant on top of the existing routes, with the user's permissions |
+| 16 | **Chatbot** | ⏳ | Nexa answers questions about the user's own data, with the user's permissions. Rocket.Chat is next |
 
 ---
 
@@ -622,6 +622,34 @@ The seed also adds **5 ready-made criteria categories** (work quality, punctuali
 
 ---
 
+## 🤖 Chatbot (Nexa)
+
+A ready-made language model (Gemini) with **tool calling**: no training, and the model never touches the database.
+
+1. The user sends a question to `POST /chatbot/message` with their own token
+2. The model picks a tool from the list of the user's role (`chatbot.tools.ts`)
+3. The backend runs it by calling its own REST API **with the same token**, so every guard applies
+4. The model turns the result into a sentence
+
+| Role | Can ask about |
+|---|---|
+| Employee | Their own leave, requests, tasks, manager, attendance and payslips, and a colleague's position |
+| Manager | The above, and the requests, tasks, attendance and leave of their team. No salaries |
+| HR Admin | All employees, including salaries |
+
+**Setup:** put a key from [Google AI Studio](https://aistudio.google.com/apikey) in `.env` as `GEMINI_API_KEY`. `GEMINI_MODELS` lists the models in order of preference: when one is overloaded, the next one answers.
+
+> ⚠️ On the free tier Google may use the content to improve its products: use demo data only.
+
+**Demo data:** `node scripts/seed-demo.js` (after `npm run seed`) adds two managers, three employees and their data. It refuses to run on a database that is not local.
+
+**Good to know:**
+- The last 5 questions of each user are kept in memory for 30 minutes, so follow-up questions work. A restart clears them
+- The assistant only reads: it cannot submit or approve anything
+- `test/e2e/chatbot.e2e-spec.ts` checks the permissions with a model that asks for everything
+
+---
+
 ## 🐳 Running Rocket.Chat locally with Docker
 
 > ⚠️ The Rocket.Chat `docker-compose.yml` file is **not in this repository** (this one only has MySQL and phpMyAdmin). The explanation below is based on what could be checked from the running containers, and everything unconfirmed is marked `TODO`.
@@ -706,7 +734,7 @@ docker exec hrms_mysql mysqldump -u hrms_user -phrms_pass --default-character-se
 
 ## 🔑 API endpoints
 
-> 📘 The complete interactive documentation is available at `/api/docs` once the project runs. Current total: **97 routes**.
+> 📘 The complete interactive documentation is available at `/api/docs` once the project runs. Current total: **100 routes**.
 
 ### Authentication
 | Method | Endpoint | Description | Access |
@@ -878,6 +906,11 @@ docker exec hrms_mysql mysqldump -u hrms_user -phrms_pass --default-character-se
 | `PUT` | `/org-chart/:userId/manager` | Set a manager: refuses cycles and a second root | 🔒 HR Admin |
 
 > **Everyone can read** the org chart: knowing who reports to whom is public information inside the organization. What is protected is the details (salary, reviews, balance), not the existence of the person.
+
+### Chatbot
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `POST` | `/chatbot/message` | Ask the assistant a question, in Arabic or English | 🔒 Employee / Manager / HR |
 
 ### Activity Log
 | Method | Endpoint | Description | Access |
@@ -1092,7 +1125,7 @@ git diff --stat main..<branch>
   - Four missing indexes + replacing `DATE(column)` with a half-open range
   - Pagination for the lists that return the whole table
 - [ ] **Module 15 — Training Recommendations**: suggest courses from recurring review gaps, with a human review before it reaches the employee
-- [ ] **Module 16 — Chatbot**: a chat assistant that calls the existing routes **with the user's own token**, so permissions work without an extra line
+- [ ] **Module 16 — Chatbot** *(in progress)*: `POST /chatbot/message` works for the three roles; the Rocket.Chat connection and the chat window are left
 - [ ] **Remaining technical debt:**
   - Deductions are stored as one total, so only the loan installment can be broken out
   - Opening the annual leave balances is still manual: it needs a scheduled job at the start of the year and on hiring
