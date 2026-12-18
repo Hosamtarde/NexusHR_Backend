@@ -16,7 +16,7 @@ module.exports = {
   ...base,
   rootDir: join(__dirname, '..', 'src'),
   coverageDirectory: join(__dirname, '..', 'coverage', 'logic'),
-  coverageReporters: ['json-summary', 'json', 'text-summary', 'lcov'],
+  coverageReporters: ['json', 'text-summary', 'lcov'],
   coveragePathIgnorePatterns: [
     '/node_modules/',
     // request/response shapes: class-validator, class-transformer and Swagger decorators

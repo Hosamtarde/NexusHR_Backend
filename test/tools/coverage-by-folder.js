@@ -1,52 +1,56 @@
 /**
  * Prints a per-folder coverage table (lines / branches / functions) and the
- * files with the lowest function coverage, from a Jest json-summary report.
+ * files with the lowest function coverage, in Markdown.
  *
- *   node test/tools/coverage-by-folder.js [coverage-summary.json] [--lowest=15]
+ *   npm run coverage:folders                        # after npm run test:cov
+ *   npm run coverage:folders -- coverage/logic      # after npm run test:cov:logic
+ *   npm run coverage:folders -- coverage --lowest=25
  *
- * Default input: coverage/coverage-summary.json (written by test:cov and
- * test:cov:logic, which both add the json-summary reporter).
+ * Reads <dir>/coverage-final.json, which Jest writes with its default
+ * reporters, and computes the totals with istanbul like the text report.
  */
 const { readFileSync } = require('fs');
-const { relative, sep } = require('path');
+const { join, relative, sep } = require('path');
+const { createCoverageMap } = require('istanbul-lib-coverage');
 
 const args = process.argv.slice(2);
-const input =
-  args.find((a) => !a.startsWith('--')) ?? 'coverage/coverage-summary.json';
+const dir = args.find((a) => !a.startsWith('--')) ?? 'coverage';
 const lowestArg = args.find((a) => a.startsWith('--lowest='));
 const lowest = lowestArg ? Number(lowestArg.split('=')[1]) : 15;
 
-const summary = JSON.parse(readFileSync(input, 'utf8'));
+const map = createCoverageMap(
+  JSON.parse(readFileSync(join(dir, 'coverage-final.json'), 'utf8')),
+);
 const root = process.cwd();
+const keys = ['lines', 'branches', 'functions'];
 
-/** src/modules/<name> per module, every other top-level folder of src as is. */
+/** src/modules/<name> and src/database/<name> per folder, the rest as is. */
 function folderOf(file) {
   const parts = relative(root, file).split(sep);
-  if (parts[1] === 'modules' && parts.length > 3)
+  if (['modules', 'database'].includes(parts[1]) && parts.length > 3) {
     return parts.slice(0, 3).join('/');
-  if (parts[1] === 'database' && parts.length > 3)
-    return parts.slice(0, 3).join('/');
+  }
   if (parts.length > 2) return parts.slice(0, 2).join('/');
   return 'src (root files)';
 }
 
-const keys = ['lines', 'branches', 'functions'];
+const empty = () => ({ lines: [0, 0], branches: [0, 0], functions: [0, 0] });
 const folders = new Map();
+const total = empty();
 const files = [];
-for (const [file, data] of Object.entries(summary)) {
-  if (file === 'total') continue;
+
+for (const file of map.files()) {
+  const summary = map.fileCoverageFor(file).toSummary().data;
   const folder = folderOf(file);
-  const acc = folders.get(folder) ?? {
-    lines: [0, 0],
-    branches: [0, 0],
-    functions: [0, 0],
-  };
+  const acc = folders.get(folder) ?? empty();
   for (const k of keys) {
-    acc[k][0] += data[k].covered;
-    acc[k][1] += data[k].total;
+    acc[k][0] += summary[k].covered;
+    acc[k][1] += summary[k].total;
+    total[k][0] += summary[k].covered;
+    total[k][1] += summary[k].total;
   }
   folders.set(folder, acc);
-  files.push({ file: relative(root, file).split(sep).join('/'), ...data });
+  files.push({ file: relative(root, file).split(sep).join('/'), ...summary });
 }
 
 const pct = ([c, t]) => (t === 0 ? '100.00' : ((c / t) * 100).toFixed(2));
@@ -59,24 +63,20 @@ for (const [folder, acc] of [...folders.entries()].sort()) {
     `| \`${folder}\` | ${cell(acc.lines)} | ${cell(acc.branches)} | ${cell(acc.functions)} |`,
   );
 }
-const t = summary.total;
 console.log(
-  `| **Total** | **${cell([t.lines.covered, t.lines.total])}** | **${cell([t.branches.covered, t.branches.total])}** | **${cell([t.functions.covered, t.functions.total])}** |`,
+  `| **Total** | **${cell(total.lines)}** | **${cell(total.branches)}** | **${cell(total.functions)}** |`,
 );
 
 console.log(
-  `\nLowest function coverage (files with at least one function, top ${lowest}):\n`,
+  `\nLowest function coverage (files with at least one function, first ${lowest}):\n`,
 );
 console.log('| File | Functions | Lines |');
 console.log('|---|---:|---:|');
+const uncovered = (f) => f.functions.total - f.functions.covered;
 files
   .filter((f) => f.functions.total > 0)
   .sort(
-    (a, b) =>
-      a.functions.pct - b.functions.pct ||
-      b.functions.total -
-        b.functions.covered -
-        (a.functions.total - a.functions.covered),
+    (a, b) => a.functions.pct - b.functions.pct || uncovered(b) - uncovered(a),
   )
   .slice(0, lowest)
   .forEach((f) =>
