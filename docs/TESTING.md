@@ -3,6 +3,11 @@
 This file explains the whole testing setup: four layers (Unit · Integration · E2E · Load),
 how to run each layer, how the environment is isolated from the development database, the data building tools,
 the conventions followed, the coverage numbers, the load test results, and the bugs the tests found.
+The last section, [Reproducing the results](#-reproducing-the-results), lists the commands, versions and machine
+behind every number in this file.
+
+Related documents: [`TRACEABILITY.md`](TRACEABILITY.md) (use cases and requirements → tests) and
+[`SECURITY_TESTING.md`](SECURITY_TESTING.md) (security tests mapped to the OWASP Top 10).
 
 ---
 
@@ -10,13 +15,21 @@ the conventions followed, the coverage numbers, the load test results, and the b
 
 | Layer | Tool | Folder | Suites | Tests | Approximate time | Command |
 |---|---|---|---:|---:|---|---|
-| Unit | Jest + ts-jest | `src/**/*.spec.ts` | 67 | 887 | ~25 s | `npm test` |
-| Integration (real MySQL) | Jest + Nest TestingModule | `test/integration` | 8 | 91 | ~70 s | `npm run test:integration` |
-| E2E (full HTTP) | Jest + supertest | `test/e2e` | 14 | 608 | ~100 s | `npm run test:e2e` |
+| Unit | Jest + ts-jest | `src/**/*.spec.ts`, `test/unit/*.spec.ts` | 75 | 1081 | ~13 s | `npm test` |
+| Integration (real MySQL) | Jest + Nest TestingModule | `test/integration` | 8 | 96 | ~50 s | `npm run test:integration` |
+| E2E (full HTTP) | Jest + supertest | `test/e2e` | 15 | 718 | ~42 s | `npm run test:e2e` |
 | Load | autocannon | `load/` | 10 scenarios × 4 levels | — | ~20 min | `npm run test:load` |
+| Stress | autocannon | `load/` | 7 scenarios × 500 users | — | ~4 min | `npm run test:stress` |
+
+The numbers come from the run of 18 December 2026 described in [Reproducing the results](#-reproducing-the-results).
+The times are Jest's own `Time` with a warm ts-jest cache; the very first run on a fresh clone also compiles
+every file and takes longer (about 3 minutes for the Unit layer).
+Four tests are `it.failing`, all in the security suite; see the 🐞 section.
 
 - `npm run test:all` runs the first three layers one after the other.
-- `npm run test:cov` runs the Unit layer with a coverage report in `coverage/`.
+- `npm run test:cov` runs the Unit layer with a coverage report in `coverage/` (every file of `src`).
+- `npm run test:cov:logic` runs the same tests and measures only the files that hold logic (`coverage/logic/`); see 📈.
+- `npm run coverage:folders` prints the per-folder table of the last coverage run.
 - Tests marked `it.failing` stand for **real, documented bugs** (see the 🐞 section); they pass
   as long as the bug exists, and fail on their own the day the bug is fixed, so the test is turned into a normal `it`.
 
@@ -39,7 +52,9 @@ cp .env.test.example .env.test
 
 # 3. The layers
 npm test                      # Unit (no database needed)
-npm run test:cov              # Unit + coverage report
+npm run test:cov              # Unit + coverage report (all of src)
+npm run test:cov:logic        # Unit + coverage of the logic files only
+npm run coverage:folders      # per-folder table from coverage/ (add "-- coverage/logic" for the other one)
 npm run test:integration      # drops hrms_test, rebuilds it from every migration, then tests
 npm run test:e2e              # the whole application over HTTP
 npm run test:all              # all three
@@ -48,6 +63,10 @@ npm run test:all              # all three
 npm run test:load:seed        # ~200 users and related data in hrms_test
 npm run test:load             # every scenario at 10/50/100/200 concurrent users
 npm run test:load -- --levels=10,50 --duration=10 --warmup=3 --scenarios=login,mixed
+
+# 5. Stress test (500 users)
+npm run test:stress:seed      # 650 users, 40000 pool accounts
+npm run test:stress           # writes load/results/stress-500.md|json
 
 # Stop the container (the data is erased because it lives in tmpfs)
 npm run test:db:down
@@ -88,8 +107,12 @@ Production behavior did not change; the default values keep everything as it was
 ```
 docker-compose.test.yml        MySQL 8 for the tests (3307, tmpfs)
 .env.test.example              environment values for the tests (copied to .env.test)
-src/**/*.spec.ts               Unit
+src/**/*.spec.ts               Unit (next to the code)
 test/
+├── unit/                      Unit tests kept out of src (same Jest config, see "roots")
+├── tools/
+│   └── coverage-by-folder.js  per-folder coverage table (npm run coverage:folders)
+├── jest-cov-logic.config.js   coverage of the logic files only (npm run test:cov:logic)
 ├── support/
 │   ├── test-env.ts            loads .env.test + the _test guard
 │   ├── database.ts            rebuilds the database from the migrations + empties the tables
@@ -101,7 +124,7 @@ test/
 │   ├── e2e.ts                 supertest helper (login, tokens, data(), message())
 │   └── unit.ts                Unit stubs (repository, query builder, ExecutionContext)
 ├── integration/               *.int-spec.ts + jest-integration.json
-├── e2e/                       *.e2e-spec.ts
+├── e2e/                       *.e2e-spec.ts (security.e2e-spec.ts: the security suite)
 └── jest-e2e.json
 load/
 ├── config.ts                  the parameters (levels, duration, warm-up, ...)
@@ -152,7 +175,9 @@ hr (HR, the root)
 - **Behavior, not calls:** no test only checks that a mock was called. Events are checked
   through a real `EventEmitter2`, rows through a stub that keeps the values, and JWT and bcrypt are real.
 - **Unit:** a `*.spec.ts` file next to the code. New file names do not clash with existing ones
-  (for example `users.rules.spec.ts` next to the original `users.service.spec.ts`).
+  (for example `users.rules.spec.ts` next to the original `users.service.spec.ts`). Tests added without
+  touching `src/` go to `test/unit/`; the `roots` of the Jest config in `package.json` include that folder,
+  so `npm test` and both coverage runs pick them up.
 - **Integration:** each file boots the whole `AppModule` on `hrms_test`, and empties the tables before each
   test (`cleanDatabase`). All the migrations run from scratch once before the suite.
 - **E2E:** each file boots a whole application with the same pipeline as production (`configureApp`), and builds its data
@@ -170,17 +195,139 @@ hr (HR, the root)
 
 ## 📈 Coverage (Unit)
 
-`npm run test:cov`, line numbers:
+Two numbers are reported, from the **same 1081 tests**; only the set of measured files differs.
 
-| Scope | Before | After |
+| Run | Command | Measured files | Statements | Branches | Functions | Lines |
+|---|---|---|---:|---:|---:|---:|
+| Current config | `npm run test:cov` | every `.ts` file of `src` (`collectCoverageFrom: **/*.(t\|j)s`) | 91.08% | 82.47% | **71.45%** (543/760) | 90.70% |
+| Logic only | `npm run test:cov:logic` | the same, minus the exclusion list below | 95.81% | 84.65% | **82.00%** (524/639) | 95.66% |
+| History: first version of the suite | `npm run test:cov` | every file | 89% | 83% | 68% | 88.66% |
+| History: before this update | `npm run test:cov` | every file | 90.49% | 82.23% | 69.73% (530/760) | 90.11% |
+
+### Why two numbers
+
+`collectCoverageFrom` in `package.json` measures every file of `src`, including files that only hold
+decorators or bootstrap code. Their "functions" are callbacks such as `@ManyToOne(() => UserEntity)`,
+`@Type(() => Number)` or a migration's `up()`, which no unit test calls, so they lower the function percentage
+without saying anything about the tested logic. The current config is **not changed**; `test:cov:logic`
+(`test/jest-cov-logic.config.js`) reuses it and only adds `coveragePathIgnorePatterns`:
+
+| Excluded | Pattern | Why | Where it is tested instead |
+|---|---|---|---|
+| DTOs | `/dto/`, `.dto.ts` | class-validator, class-transformer and Swagger decorators | `dto-validation.spec`, `org-list-query.dto.spec`, and every 400 in E2E |
+| Entities | `.entity.ts` | TypeORM column and relation decorators | `schema.int` (every entity has its table and columns, no pending schema change) |
+| Migrations | `/database/migrations/` | schema history | `schema.int` (all 29 apply from scratch before every Integration and E2E run) |
+| Seeds and data source | `/database/seeds/`, `/database/data-source.ts` | development seed data, TypeORM CLI settings | not tested (manual tools) |
+| Modules | `.module.ts` | Nest wiring (imports, providers) | every Integration and E2E file boots the whole `AppModule` |
+| Bootstrap | `main.ts` | `NestFactory.create` + `listen` | the load test starts `node dist/main.js`; the pipeline itself (`app.setup.ts`) stays measured |
+
+Controllers stay in both runs: they are not decorator-only, even if most handlers are one line.
+
+### Per folder (current config, `npm run test:cov` then `npm run coverage:folders`)
+
+| Folder | Lines | Branches | Functions |
+|---|---:|---:|---:|
+| `src (root files)` | 75.68% (56/74) | 50.00% (6/12) | 33.33% (3/9) |
+| `src/common` | 99.59% (243/244) | 96.36% (106/110) | 100.00% (44/44) |
+| `src/database` | 0.00% (0/4) | 100.00% (0/0) | 100.00% (0/0) |
+| `src/database/migrations` | 0.00% (0/223) | 100.00% (0/0) | 0.00% (0/58) |
+| `src/database/seeds` | 0.00% (0/32) | 0.00% (0/4) | 0.00% (0/3) |
+| `src/modules/activity-logs` | 95.16% (59/62) | 75.00% (24/32) | 50.00% (3/6) |
+| `src/modules/attendance` | 91.73% (122/133) | 77.50% (62/80) | 60.00% (12/20) |
+| `src/modules/auth` | 95.93% (165/172) | 82.95% (73/88) | 65.00% (13/20) |
+| `src/modules/departments` | 91.49% (86/94) | 82.50% (33/40) | 50.00% (7/14) |
+| `src/modules/employees` | 93.75% (150/160) | 83.17% (84/101) | 47.37% (9/19) |
+| `src/modules/leave-balances` | 97.66% (209/214) | 82.29% (79/96) | 83.33% (25/30) |
+| `src/modules/leave-types` | 93.68% (89/95) | 78.00% (39/50) | 50.00% (6/12) |
+| `src/modules/loan-repayments` | 96.58% (113/117) | 81.82% (36/44) | 77.78% (14/18) |
+| `src/modules/mail` | 94.12% (16/17) | 50.00% (4/8) | 66.67% (2/3) |
+| `src/modules/notifications` | 97.52% (394/404) | 75.29% (195/259) | 89.19% (66/74) |
+| `src/modules/org-chart` | 96.02% (193/201) | 85.71% (72/84) | 83.33% (30/36) |
+| `src/modules/payroll` | 95.95% (237/247) | 81.82% (99/121) | 71.88% (23/32) |
+| `src/modules/performance` | 93.67% (592/632) | 82.69% (277/335) | 63.64% (63/99) |
+| `src/modules/recruitment` | 97.76% (262/268) | 82.84% (111/134) | 84.21% (32/38) |
+| `src/modules/reports` | 97.46% (537/551) | 85.66% (227/265) | 91.11% (82/90) |
+| `src/modules/requests` | 96.67% (290/300) | 86.56% (161/186) | 75.00% (27/36) |
+| `src/modules/rocketchat` | 97.56% (280/287) | 83.49% (182/218) | 100.00% (46/46) |
+| `src/modules/tasks` | 95.04% (230/242) | 83.72% (144/172) | 71.79% (28/39) |
+| `src/modules/users` | 95.07% (135/142) | 78.79% (52/66) | 57.14% (8/14) |
+| **Total** | **90.70% (4458/4915)** | **82.48% (2066/2505)** | **71.45% (543/760)** |
+
+### Per folder (logic only, `npm run test:cov:logic` then `npm run coverage:folders -- coverage/logic`)
+
+| Folder | Lines | Branches | Functions |
+|---|---:|---:|---:|
+| `src (root files)` | 90.00% (27/30) | 83.33% (5/6) | 50.00% (3/6) |
+| `src/common` | 99.56% (227/228) | 96.36% (106/110) | 100.00% (42/42) |
+| `src/modules/activity-logs` | 93.10% (27/29) | 75.00% (9/12) | 60.00% (3/5) |
+| `src/modules/attendance` | 91.84% (90/98) | 80.65% (50/62) | 70.59% (12/17) |
+| `src/modules/auth` | 96.00% (120/125) | 84.21% (64/76) | 72.22% (13/18) |
+| `src/modules/departments` | 89.06% (57/64) | 83.33% (30/36) | 53.85% (7/13) |
+| `src/modules/employees` | 92.31% (84/91) | 85.71% (66/77) | 56.25% (9/16) |
+| `src/modules/leave-balances` | 97.89% (139/142) | 84.72% (61/72) | 88.89% (24/27) |
+| `src/modules/leave-types` | 90.00% (54/60) | 80.00% (24/30) | 50.00% (6/12) |
+| `src/modules/loan-repayments` | 97.33% (73/75) | 87.50% (21/24) | 87.50% (14/16) |
+| `src/modules/mail` | 100.00% (9/9) | 66.67% (4/6) | 100.00% (2/2) |
+| `src/modules/notifications` | 97.31% (326/335) | 75.11% (175/233) | 90.28% (65/72) |
+| `src/modules/org-chart` | 94.70% (143/151) | 85.71% (72/84) | 80.00% (24/30) |
+| `src/modules/payroll` | 95.16% (177/186) | 83.17% (84/101) | 74.19% (23/31) |
+| `src/modules/performance` | 93.11% (392/421) | 86.81% (204/235) | 74.39% (61/82) |
+| `src/modules/recruitment` | 97.18% (207/213) | 84.21% (96/114) | 84.21% (32/38) |
+| `src/modules/reports` | 96.78% (421/435) | 85.82% (224/261) | 91.01% (81/89) |
+| `src/modules/requests` | 96.76% (209/216) | 90.58% (125/138) | 77.78% (21/27) |
+| `src/modules/rocketchat` | 97.51% (274/281) | 83.49% (182/218) | 100.00% (46/46) |
+| `src/modules/tasks` | 94.58% (157/166) | 88.39% (99/112) | 77.78% (28/36) |
+| `src/modules/users` | 91.67% (77/84) | 80.43% (37/46) | 57.14% (8/14) |
+| **Total** | **95.67% (3290/3439)** | **84.66% (1738/2053)** | **82.00% (524/639)** |
+
+### Lowest function coverage
+
+With the current config, 69 files have no function covered at all: 29 migrations, 18 controllers (`app.controller.ts`
+included), 16 entities, 3 module files, the seed, `main.ts` and `app.service.ts`. With the logic config,
+every one of the 115 functions that is still not called is a **controller handler** (plus `AppService.getHello`):
+
+| File | Functions | Lines |
 |---|---:|---:|
-| `src/modules` + `src/common` | 19.29% (756 / 3919) | **95.08%** (3726 / 3919) |
-| All of `src` (including migrations, main and seed) | 17.83% | 88.66% |
-| Statements / Branches / Functions (all of `src`) | 18% / 18% / 16% | 89% / 83% / 68% |
+| `src/modules/payroll/payroll.controller.ts` | 0% (0/8) | 73.33% |
+| `src/modules/performance/plans/plans.controller.ts` | 0% (0/8) | 73.33% |
+| `src/modules/reports/reports.controller.ts` | 0% (0/8) | 68.18% |
+| `src/modules/tasks/tasks.controller.ts` | 0% (0/8) | 74.19% |
+| `src/modules/employees/employees.controller.ts` | 0% (0/7) | 73.07% |
+| `src/modules/notifications/notifications.controller.ts` | 0% (0/7) | 70.83% |
+| `src/modules/performance/reviews/reviews.controller.ts` | 0% (0/7) | 72% |
+| `src/modules/departments/departments.controller.ts` | 0% (0/6) | 75% |
+| `src/modules/leave-types/leave-types.controller.ts` | 0% (0/6) | 76% |
+| `src/modules/org-chart/org-chart.controller.ts` | 0% (0/6) | 75% |
+| `src/modules/performance/categories/categories.controller.ts` | 0% (0/6) | 76% |
+| `src/modules/requests/requests.controller.ts` | 0% (0/6) | 76.92% |
+| `src/modules/users/users.controller.ts` | 0% (0/6) | 77.77% |
+| `src/modules/attendance/attendance.controller.ts` | 0% (0/5) | 76.19% |
+| `src/modules/auth/auth.controller.ts` | 0% (0/5) | 76.19% |
+| `src/app.controller.ts` | 0% (0/2) | 75% |
+| `src/modules/activity-logs/activity-logs.controller.ts` | 0% (0/2) | 85.71% |
+| `src/modules/loan-repayments/loan-repayments.controller.ts` | 0% (0/2) | 84.61% |
+| `src/app.service.ts` | 0% (0/1) | 66.66% |
+| `src/modules/recruitment/recruitment.controller.ts` | 50% (6/12) | 92.06% |
+| `src/modules/leave-balances/leave-balances.controller.ts` | 50% (3/6) | 88.88% |
 
-What remains uncovered in the Unit layer is the bodies of the controller methods (one delegation line per route)
-and the module files: these are actually tested in E2E (every route is called in the permission matrix).
-Functions are lower because the DTO and entity decorators count as functions that are never called.
+A handler is one line that passes the request to a service (`return this.payrollService.findAll(dto)`); the
+logic is in the service, which is unit tested. A unit test that only checks that the handler calls a mocked
+service would add percentage without testing anything, so none was written. The handlers are exercised over HTTP
+instead: an E2E run with coverage (`npm run test:e2e -- --coverage --collectCoverageFrom='src/**/*.ts'`)
+calls **122 of the 123 controller functions** (99.2%), through the RBAC matrix and the flow tests.
+
+### Added in this update (`test/unit/`)
+
+Only functions with real logic that no unit test reached:
+
+| File | What it checks |
+|---|---|
+| `recruitment-upload.spec.ts` | The multer rules of `POST /recruitment/apply`, read from the interceptor Nest builds: PDF type **and** extension (any case), a double extension refused, the stored name is a fresh UUID that keeps nothing of the client name (no traversal), the 5 MB limit |
+| `paginated-lists.spec.ts` | `findAll` of payroll and plans and the leave balance lists against an in-memory table: order, page contents, totals, a page past the end, the year filter, and the decimal strings turned into numbers with `available_days` |
+| `rocketchat-login-replies.spec.ts` | `RocketChatService.login` against a real local HTTP server that answers an HTML 502, a 401 without JSON, an empty or truncated body, a 200 without a token |
+| `report-scope.decorator.spec.ts` | `@CurrentScope()` hands over the scope set by `ReportScopeGuard` and never one built from the query or the body |
+| `app-setup.spec.ts` | `configureApp()` on a small app: `CORS_ORIGINS` is split and trimmed, empty entries are not "any origin", unlisted origins and preflights get no grant, the default origin, the helmet headers, the wrapper, the whitelist |
+| `org-list-query.dto.spec.ts` | The query of `GET /org-chart/list`: strings become numbers, invalid or injected values and unknown parameters are refused |
 
 ### The main things the Unit layer covers
 - **Leave:** day counting (inclusive of both ends), the balance check on submission and on approval, unpaid
@@ -256,6 +403,12 @@ Every request goes through the same pipeline as production, and every successful
 - **Shared:** unknown fields/parameters 400, non-numeric id 400, the page limit of 100 on 13 lists,
   totals and pages, 404 on 12 resources, the complete notifications flow (list, unread, count, read, all,
   delete, ownership), departments and leave types, the org chart.
+- **Security (`security.e2e-spec.ts`):** SQL injection payloads in the login form and in search, filter, paging
+  and path parameters; XSS payloads stored and reflected (returned as JSON with `nosniff`, escaped in mail); mass
+  assignment of role, status, ids and request status; `alg: none`, guessed secrets and edited tokens; access to the
+  payslips, notifications, tasks, requests, attendance and reviews of other users across roles; CORS from
+  disallowed origins; no password, hash or stored chat id in any response; oversized bodies; user enumeration.
+  The OWASP mapping of every test is in [`SECURITY_TESTING.md`](SECURITY_TESTING.md).
 - **Rate limiting (the only file with the throttler enabled):** 5 login attempts/minute then 429 in the
   unified error shape with `Retry-After`, 10 refreshes/minute, 3 job applications/hour, 120 requests/minute by default.
 
@@ -299,43 +452,67 @@ Every request goes through the same pipeline as production, and every successful
 
 **Machine:** Intel Core i5-13420H (8 cores / 12 threads), 15.6 GB RAM, Windows 11, Node 24.21,
 MySQL 8.0.46 in Docker (tmpfs). The load generator, the server and the database are **on the same machine**, so the numbers
-are lower than in an environment where each runs on its own machine.
+are lower than in an environment where each runs on its own machine. Full details in [Reproducing the results](#-reproducing-the-results).
 
-The full run: 20 s of measurement after a 5 s warm-up for each level. The `checkin-checkout` and `mixed` scenarios
-were measured again after fixing two bugs in the measuring tool itself (`--merge`); the rest come from the full run.
-The full table (p50/p99/max/status codes for every case): [`load/results/summary.md`](../load/results/summary.md).
+One full run on 18 December 2026 (`npm run test:load`, default thread pool of 4): 20 s of measurement after a 5 s warm-up
+for each scenario and level. The full table (p50/p99/max/status codes for every case): [`load/results/summary.md`](../load/results/summary.md).
 
 **p95 in milliseconds by number of concurrent users**
 
 | Scenario | 10 | 50 | 100 | 200 |
 |---|---:|---:|---:|---:|
-| `login` | 556 | 2,646 | **5,455** | **9,949** |
-| `auth-me` | 46 | 177 | 329 | 565 |
-| `attendance-list` | 83 | 435 | 700 | 1,386 |
-| `checkin-checkout` | 73 | 264 | 592 | 884 |
-| `requests-list` | 70 | 344 | 705 | 1,532 |
-| `requests-create` | 134 | 553 | 1,147 | 2,553 |
-| `notifications` | 49 | 212 | 417 | 656 |
-| `dashboard` | 72 | 353 | 644 | 1,242 |
-| `payroll-me` | 46 | 219 | 394 | 617 |
-| `mixed` | 62 | 274 | 527 | 965 |
+| `login` | 148 | 679 | 1,613 | **4,271** |
+| `auth-me` | 10 | 46 | 102 | 252 |
+| `attendance-list` | 29 | 125 | 261 | 651 |
+| `checkin-checkout` | 42 | 143 | 344 | 716 |
+| `requests-list` | 27 | 122 | 238 | 468 |
+| `requests-create` | 67 | 223 | 657 | 1,210 |
+| `notifications` | 19 | 82 | 136 | 280 |
+| `dashboard` | 50 | 186 | 386 | 751 |
+| `payroll-me` | 14 | 60 | 128 | 250 |
+| `mixed` | 34 | 196 | 323 | 473 |
 
-**Requests/second (and the error rate, if any)**
+**Requests/second**
 
 | Scenario | 10 | 50 | 100 | 200 |
 |---|---:|---:|---:|---:|
-| `login` | 27.8 | 25.9 | 33 | 4.4 (73.1% timeout) |
-| `auth-me` | 415.7 | 460.5 | 478.2 | 476.4 |
-| `attendance-list` | 200.2 | 184.4 | 192.8 | 176.2 |
-| `checkin-checkout` | 217.4 | 255 | 241.1 | 272.3 |
-| `requests-list` | 240.7 | 227.5 | 234.4 | 232.3 |
-| `requests-create` | 107.5 | 111.2 | 110 | 98.6 |
-| `notifications` | 365.9 | 368 | 356.5 | 468.4 |
-| `dashboard` | 208.5 | 195.9 | 197.2 | 191.2 |
-| `payroll-me` | 407.4 | 394.3 | 397.5 | 415.2 |
-| `mixed` | 370.7 | 414.4 | 354.5 | 371.8 |
+| `login` | 76.9 | 75 | 73 | 67.2 |
+| `auth-me` | 1,611.2 | 1,669.8 | 1,473.5 | 1,232.9 |
+| `attendance-list` | 493.6 | 547.5 | 535.8 | 468.7 |
+| `checkin-checkout` | 383.8 | 468 | 422.5 | 373 |
+| `requests-list` | 609.1 | 655.2 | 695.5 | 739.9 |
+| `requests-create` | 229 | 272.5 | 210 | 230 |
+| `notifications` | 838.8 | 890.9 | 1,103.1 | 978.9 |
+| `dashboard` | 328 | 381.4 | 366.3 | 364.8 |
+| `payroll-me` | 1,134.4 | 1,259.5 | 1,193.1 | 1,126 |
+| `mixed` | 635.4 | 595.8 | 635.7 | 686.9 |
 
-There is no 5xx response in any run; the only errors are the 10 second timeouts in `login` at 200 users.
+There is no error of any kind (no 4xx, no 5xx, no timeout) in any of the 40 runs: availability is 100% everywhere.
+
+**Login with 4 and 12 libuv threads** (`UV_THREADPOOL_SIZE`; the 12-thread run is `--scenarios=login` on the same data, just before the full run)
+
+| Users | Req/s (4) | p95 ms (4) | Req/s (12) | p95 ms (12) |
+|---:|---:|---:|---:|---:|
+| 10 | 76.9 | 148 | 155.1 | 76 |
+| 50 | 75 | 679 | 180.8 | 363 |
+| 100 | 73 | 1,613 | 174.1 | 723 |
+| 200 | 67.2 | **4,271** | 166.5 | 1,413 |
+
+**Stress: 500 concurrent users** (`npm run test:stress`, data reseeded before each run; the committed
+[`load/results/stress-500.md`](../load/results/stress-500.md) is the 12-thread run)
+
+| Scenario | Req/s (4) | p95 ms (4) | Availability (4) | Req/s (12) | p95 ms (12) | Availability (12) |
+|---|---:|---:|---:|---:|---:|---:|
+| `login` | 41 | **9,489** | **77.93%** (232 timeouts) | 155 | **4,556** | 100% |
+| `auth-me` | 1,277.6 | 563 | 100% | 1,266.5 | 559 | 100% |
+| `checkin-checkout` | 402 | 1,672 | 100% | 350 | 1,893 | 100% |
+| `requests-list` | 511.5 | 1,593 | 100% | 600.1 | 1,363 | 100% |
+| `notifications` | 1,061.2 | 691 | 100% | 1,112.3 | 566 | 100% |
+| `dashboard` | 311.9 | 2,035 | 100% | 311 | 1,940 | 100% |
+| `mixed` | 715.1 | 1,260 | 100% | 555.7 | 1,689 | 100% |
+
+After both stress runs the server was still running and answered a login with 200 (1,032 ms with 4 threads, 459 ms with 12).
+No 5xx response appeared in any load or stress run.
 
 ### Comparison with the non-functional requirements
 
@@ -343,32 +520,37 @@ The targets in the project report: **50 to 150 concurrent users**, and the main 
 **2 to 4 seconds**. No availability target is given as a number, so **99%** was used as a working limit, to be reviewed with the report.
 The verdict here is on p95 (95% of the requests are faster than it), which is stricter than the average.
 
-| Item | 50 users | 100 users | 150 (inferred) | 200 (above the target) |
-|---|---|---|---|---|
-| Main pages (lists, notifications, payroll, dashboard, realistic mix) | ✅ under 0.5 s | ✅ under 0.75 s | ✅ between the 100 and 200 values | ✅ under 1.6 s |
-| Login | ✅ 2.6 s (within 2–4) | ❌ 5.5 s | ❌ | ❌ 73% timed out |
-| Write operations (new request, check-in/check-out) | ✅ | ✅ | ✅ | ✅ (new request 2.6 s) |
-| Availability (≥ 99%) | ✅ 100% | ✅ 100% | ✅ | ✅ except login 26.9% |
+| Item | 50 users | 100 users | 150 (inferred) | 200 (above the target) | 500 (stress) |
+|---|---|---|---|---|---|
+| Main pages (lists, notifications, payroll, dashboard, realistic mix) | ✅ under 0.2 s | ✅ under 0.4 s | ✅ between the 100 and 200 values | ✅ under 0.8 s | ✅ under 2.1 s |
+| Login, 4 threads (default) | ✅ 0.7 s | ✅ 1.6 s | ✅ between 1.6 and 4.3 s | ❌ 4.3 s | ❌ 9.5 s, 22% timed out |
+| Login, 12 threads | ✅ 0.4 s | ✅ 0.7 s | ✅ | ✅ 1.4 s | ❌ 4.6 s (no errors) |
+| Write operations (new request, check-in/check-out) | ✅ | ✅ | ✅ | ✅ (new request 1.2 s) | ✅ (check-in/out 1.9 s) |
+| Availability (≥ 99%) | ✅ 100% | ✅ 100% | ✅ | ✅ 100% | ✅ except login with 4 threads (77.9%) |
 
 **Conclusion:**
-- ✅ **Met** for every main page within 50–150 users, and up to 200, with a wide margin (under the
-  lower bound of 2 s). 150 was not measured directly because the required levels are 10/50/100/200, but it lies between
+- ✅ **Met** for every main page within 50–150 users, and up to 500, with a wide margin (under the
+  lower bound of 2 s even at 500 users). 150 was not measured directly because the required levels are 10/50/100/200, but it lies between
   two values that are both within the target.
-- ❌ **Not met: concurrent login above ~50 users.** bcrypt at cost 10 runs in
-  libuv's thread pool (4 threads by default), so it saturates at ~30 logins/second however much
-  demand grows. The "every employee logs in at 8 in the morning" scenario (100+ logins at the same moment) goes over 4 seconds.
-  Login happens once per session (refresh does not use bcrypt), but the morning peak is realistic.
-  Possible solutions that were not applied (out of the task's scope): raising `UV_THREADPOOL_SIZE`, running several instances
-  (cluster/PM2), or measuring the effect of a lower cost.
-- **Capacity note:** the number of requests/second stays roughly flat (~200–480) however many users there are, so the
+- ✅ **Login is within the target up to 150 users** with the default settings, and goes just over 4 s at 200.
+  bcrypt at cost 10 runs in libuv's thread pool (4 threads by default), so login saturates at ~75 logins/second however much
+  demand grows. With `UV_THREADPOOL_SIZE=12` (one thread per logical core of this machine) it reaches ~170 logins/second and
+  stays under 1.5 s at 200 users; at 500 users it is just over 4 s but without a single error. The setting is not part of the
+  code; it is an environment variable of the deployment.
+- **Capacity note:** the number of requests/second stays roughly flat for each scenario however many users there are, so the
   response time grows linearly with concurrency. The likely cause is a single Node instance with TypeORM's default pool of 10
   MySQL connections, plus sharing the machine with the load generator. This was not measured in isolation.
+- **Compared with the earlier run** in the project report, every scenario is faster on the same machine (for example login at
+  200 users with 4 threads: 4.4 → 67 requests/second, and no more timeouts). The cause was not investigated; only the latest
+  numbers are kept here, and the earlier ones should be replaced in the report.
 
 ---
 
 ## 🐞 Bugs and gaps found
 
-None of them was fixed; each one is pinned by an `it.failing` test (or a test that documents the current behavior).
+Issues 1 to 21 were found by the first version of the suite and are fixed; each one is still covered by the test that
+found it. Issues 22 to 25 were found by the security suite and are **open**: each one is pinned by an `it.failing` test
+with a `TODO: known bug` comment, and none was fixed in the code.
 
 | # | Problem | Location | Reproduction | Test |
 |---:|---|---|---|---|
@@ -393,6 +575,10 @@ None of them was fixed; each one is pinned by an `it.failing` test (or a test th
 | 19 | **FIXED** · A valid PDF CV with an invalid form stays in `uploads/` forever (multer saves before validation) | `src/modules/recruitment/recruitment.controller.ts:46` | `POST /recruitment/apply` with a PDF and a wrong email → 400 and the file stays | `recruitment.e2e` |
 | 20 | **FIXED** · A **cancelled** task past its due date counts as "overdue" in the tasks report and the dashboard | `src/modules/reports/services/tasks-report.service.ts:45` · `dashboard.service.ts:240` | A cancelled task with a past due date and a rate < 100 | `reports.int` |
 | 21 | **FIXED** · **Entities drifting from the migrations:** hand-written constraints (attendance and payslip uniqueness, the token hash and its key, `reports_to`, the report indexes) are not declared in the entities; the first `migration:generate` would generate commands to drop them | `src/modules/*/*.entity.ts` | `dataSource.driver.createSchemaBuilder().log()` gives 17 commands | `schema.int` |
+| 22 | **OPEN** · **User enumeration through a deactivated account:** the status is checked before the password, so "Account is inactive" comes back for any password and tells that the email belongs to a former employee. The unit test `auth.tokens.spec` › rejects an inactive account before checking the password describes this order as intended, so a decision is needed | `src/modules/auth/auth.service.ts:33` | `POST /auth/login` with the email of a deactivated account and any password → 401 "Account is inactive" | `security.e2e` |
+| 23 | **OPEN** · **User enumeration through the response time:** an unknown email returns before `bcrypt.compare`, a known one always pays for the hash (tens of milliseconds at cost 10) | `src/modules/auth/auth.service.ts:29` | Median of 9 logins: unknown email a few ms, known email with a wrong password tens of ms | `security.e2e` |
+| 24 | **OPEN** · A correctly signed token for a user that does not exist gets **404** "User #id not found" instead of 401: `JwtStrategy.validate` expects `findById` to return null but it throws `NotFoundException`. Access is still refused | `src/modules/auth/jwt.strategy.ts:58` · `src/modules/users/users.service.ts:41` | A token with `sub: 999999` signed with `JWT_SECRET` → `GET /auth/me` → 404 | `security.e2e` |
+| 25 | **OPEN** · A JSON body over the 100 kB parser limit gets **500** instead of 413: `HttpExceptionFilter` turns body-parser's `PayloadTooLargeError` into a 500 and logs it as a server error. Nothing is stored and the server keeps running | `src/common/filters/http-exception.filter.ts:20-23` | `POST /auth/login` with a 200 kB password → 500 | `security.e2e` |
 
 ### Design notes (not necessarily bugs)
 - The attendance report counts `absent` from the records, but absence is never stored (it is derived in payroll),
@@ -439,3 +625,114 @@ which needs `vm.SourceTextModule` (available with `--experimental-vm-modules`) a
 - **The original seed file and `scripts/*.js`:** manual development tools, out of scope.
 - **PDF in CI:** there is no Chromium there; it is tested locally, and the generated HTML is unit tested.
 - **Loads above 200, or spreading the load over several machines:** out of scope for this machine.
+
+---
+
+## 🔬 Reproducing the results
+
+Every number in this file comes from one run on **18 December 2026**, made in the order below on the machine
+described here, from a test database started empty.
+
+### Software versions
+
+| Software | Version | Where it is pinned |
+|---|---|---|
+| Node.js | 24.21.0 (npm 11.19.0) | CI uses Node 24; 24.9 or newer is required (see 🔧) |
+| MySQL (test database) | 8.0.46, image `mysql:8.0` (digest `sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b`) | `docker-compose.test.yml` |
+| Docker | Docker Desktop 4.80.0, Engine 29.6.1, Compose v5.1.4, WSL 2 backend | — |
+| autocannon | 8.0.0 | `package-lock.json` |
+| Jest / ts-jest / supertest | 30.5.1 / 29.4.12 / 7.2.2 | `package-lock.json` |
+| TypeScript / NestJS | 5.9.3 / 11.2.3 | `package-lock.json` |
+
+### Test machine
+
+| Item | Value |
+|---|---|
+| CPU | 13th Gen Intel Core i5-13420H, 8 cores / 12 threads |
+| Memory | 15.6 GB (the Docker VM sees 12 CPUs and 7.6 GB) |
+| OS | Windows 11 Home (build 26300) |
+| Layout | The load generator, the API server and MySQL all run on this one machine; MySQL keeps its data in tmpfs |
+
+No other test or build was running during the load and stress runs (the idle development containers `hrms_mysql` and `hrms_phpmyadmin` were up).
+
+### Step by step from a fresh clone
+
+```bash
+git clone <repository> && cd backend
+npm ci                                  # exact versions from package-lock.json
+cp .env.test.example .env.test          # test-only values; .env is never read by the tests
+
+# Clean test database: the container keeps its data in tmpfs, so down + up starts empty
+npm run test:db:down
+npm run test:db:up                      # mysql:8.0 on port 3307, waits for the health check
+
+# 1. Unit (no database)
+npm test                                # 75 suites, 1081 tests
+npm run test:cov                        # same tests, coverage of all of src  -> coverage/
+npm run coverage:folders                # per-folder table of coverage/
+npm run test:cov:logic                  # same tests, logic files only        -> coverage/logic/
+npm run coverage:folders -- coverage/logic
+
+# 2. Integration and 3. E2E (each one drops hrms_test and rebuilds it from the 29 migrations first)
+npm run test:integration                # 8 suites, 96 tests
+npm run test:e2e                        # 15 suites, 718 tests
+
+# Optional: which controller handlers the E2E layer calls
+npm run test:e2e -- --coverage --collectCoverageFrom='src/**/*.ts' --coverageDirectory=coverage/e2e
+
+# 4. Load (builds dist, then starts node dist/main.js on port 3999)
+npm run test:load:seed
+UV_THREADPOOL_SIZE=12 npm run test:load -- --scenarios=login   # login only, 12 threads (comparison)
+npm run test:load                                            # every scenario, default 4 threads
+
+# 5. Stress, once with each thread pool size; seed again before each run so both start from the same data
+npm run test:stress:seed && npm run test:stress
+npm run test:stress:seed && UV_THREADPOOL_SIZE=12 npm run test:stress
+
+npm run test:db:down
+```
+
+On Windows, run the commands in Git Bash (or set `UV_THREADPOOL_SIZE` with `$env:UV_THREADPOOL_SIZE=12` in PowerShell).
+The full load run rewrites `load/results/summary.*`, so run the login-only comparison **before** it, as above;
+every run also keeps its full result in `load/results/raw/`.
+
+### How the data is built
+
+| Layer | Data | Source |
+|---|---|---|
+| Unit | No database: repository stubs and in-memory tables | `test/support/unit.ts`, inside each spec |
+| Integration | The tables are emptied before each test, then each test builds what it needs | `test/support/factories.ts` (passwords bcrypt cost 4) |
+| E2E | Each file empties the tables once and builds the shared org chart (7 people, 2 departments) plus its own data in `beforeAll` | `test/support/factories.ts` → `org()` |
+| Load | 200 users (5 HR, 15 managers, 180 employees) in 8 departments with a reporting structure, 4312 attendance rows, 1000 requests, 150 tasks, 3000 notifications, 600 payslips, a review plan, 60 applications, and 25000 pool accounts for check-in/check-out; passwords bcrypt cost 10 as in production | `load/seed.ts` (`npm run test:load:seed`) |
+| Stress | The same with 650 users (10 HR, 40 managers, 600 employees) and 40000 pool accounts, so every one of the 500 connections has its own user | `load/seed.ts --stress` (`npm run test:stress:seed`) |
+
+Both seeds first rebuild `hrms_test` from the migrations, and refuse any database whose name does not end in `_test`.
+
+### Load parameters
+
+| Parameter | Load | Stress | How to change it |
+|---|---|---|---|
+| Concurrent connections | 10, 50, 100, 200 (one run per level) | 500 | `--levels=` / `LOAD_LEVELS` |
+| Warm-up (discarded) | 5 s per run | 5 s | `--warmup=` / `LOAD_WARMUP` |
+| Measured duration | 20 s per run | 20 s | `--duration=` / `LOAD_DURATION` |
+| Request timeout (counts as an error) | 10 s | 10 s | `--timeout=` |
+| Scenarios | all 10 | `login`, `auth-me`, `requests-list`, `checkin-checkout`, `notifications`, `dashboard`, `mixed` | `--scenarios=` |
+| Server | `node dist/main.js`, port 3999, `THROTTLE_DISABLED=true`, nothing else changed | same | `--port=` |
+| libuv thread pool | default **4**; login and stress also measured with **12** | 4 and 12 | `UV_THREADPOOL_SIZE` in the environment of `npm run test:load` / `test:stress` (passed on to the server) |
+
+`UV_THREADPOOL_SIZE` matters for login only: bcrypt runs in libuv's thread pool, so with 4 threads at most 4 hashes
+are computed at the same time. The other scenarios do not hash and are not affected by it.
+
+### Where each figure comes from
+
+| Figure | Command | Output |
+|---|---|---|
+| Unit, Integration and E2E suites/tests/time (📊) | `npm test`, `npm run test:integration`, `npm run test:e2e` | the `Test Suites`, `Tests` and `Time` lines at the end of each run |
+| Coverage, current config (📈) | `npm run test:cov` + `npm run coverage:folders` | the `All files` row of the text report; `coverage/coverage-final.json` for the per-folder table |
+| Coverage, logic only (📈) | `npm run test:cov:logic` + `npm run coverage:folders -- coverage/logic` | the coverage summary printed at the end; `coverage/logic/coverage-final.json` |
+| Controller handlers called by E2E (📈) | the optional E2E coverage command above | `coverage/e2e/coverage-final.json` |
+| Load p95 and requests/second (⚡) | `npm run test:load` | `load/results/summary.md` (also `.csv`, `.json`) |
+| Login with 12 threads (⚡) | `UV_THREADPOOL_SIZE=12 npm run test:load -- --scenarios=login` | the console table and `load/results/raw/run-<time>.json` of that run |
+| Stress at 500 users (⚡) | `npm run test:stress` (4 and 12 threads) | `load/results/stress-500.md` / `.json` (the committed file is the 12-thread run); `load/results/raw/stress-<time>.json` for each run |
+| Security findings (🐞, `SECURITY_TESTING.md`) | `npm run test:e2e -- security` | the four `it.failing` tests pass while the findings are open |
+| Use case coverage (`TRACEABILITY.md`) | all of the above | the test names in the matrix |
