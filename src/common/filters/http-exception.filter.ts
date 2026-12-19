@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { STATUS_CODES } from 'http';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -17,17 +18,33 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
+    // Errors raised before a handler runs (body-parser: entity.too.large,
+    // invalid JSON) are not HttpExceptions but carry their own 4xx status.
+    const clientStatus =
+      exception instanceof HttpException
+        ? null
+        : this.clientErrorStatus(exception);
+
     const status: HttpStatus =
       exception instanceof HttpException
         ? exception.getStatus()
-        : HttpStatus.INTERNAL_SERVER_ERROR;
+        : (clientStatus ?? HttpStatus.INTERNAL_SERVER_ERROR);
 
     const exceptionResponse: unknown =
       exception instanceof HttpException ? exception.getResponse() : null;
 
-    const message = this.extractMessage(exceptionResponse, exception);
+    const message =
+      clientStatus !== null
+        ? (STATUS_CODES[clientStatus] ?? 'Bad Request')
+        : this.extractMessage(exceptionResponse, exception);
 
-    if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
+    if (clientStatus !== null) {
+      this.logger.warn(
+        `${request.method} ${request.url} - ${clientStatus} ${
+          exception instanceof Error ? exception.message : String(exception)
+        }`,
+      );
+    } else if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
       this.logger.error(
         `${request.method} ${request.url} - ${
           exception instanceof Error ? exception.message : String(exception)
@@ -42,6 +59,24 @@ export class HttpExceptionFilter implements ExceptionFilter {
       path: request.url,
       timestamp: new Date().toISOString(),
     });
+  }
+
+  /** The 4xx status a non-HttpException error carries, if any. */
+  private clientErrorStatus(exception: unknown): number | null {
+    if (exception === null || typeof exception !== 'object') {
+      return null;
+    }
+    const { status, statusCode } = exception as {
+      status?: unknown;
+      statusCode?: unknown;
+    };
+    const value = typeof status === 'number' ? status : statusCode;
+    return typeof value === 'number' &&
+      Number.isInteger(value) &&
+      value >= 400 &&
+      value < 500
+      ? value
+      : null;
   }
 
   private extractMessage(

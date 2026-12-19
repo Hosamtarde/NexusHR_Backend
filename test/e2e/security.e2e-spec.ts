@@ -874,8 +874,7 @@ describe('Security (e2e)', () => {
 
     it('refuses a JSON body over the 100 kB parser limit before any handler runs', async () => {
       const res = await oversizedLogin();
-      // 500 today, see the failing test below
-      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(res.status).toBe(413);
       expect(res.body).not.toHaveProperty('data');
       expect(JSON.stringify(res.body)).not.toMatch(/node_modules|\bat \w+ \(/);
     });
@@ -890,17 +889,17 @@ describe('Security (e2e)', () => {
       expect(await count(RequestEntity)).toBe(before);
     });
 
-    // TODO: known bug - body-parser rejects a JSON body over 100 kB with a
-    // PayloadTooLargeError (status 413), but HttpExceptionFilter catches every
-    // exception and turns anything that is not an HttpException into 500
-    // "Internal server error", and logs it as a server error
-    // (src/common/filters/http-exception.filter.ts:20-23).
-    it.failing(
-      'answers a JSON body over the parser limit with 413',
-      async () => {
-        await oversizedLogin().expect(413);
-      },
-    );
+    // body-parser rejects a JSON body over 100 kB with a PayloadTooLargeError
+    // (status 413). It is not an HttpException, so HttpExceptionFilter keeps
+    // the 4xx status it carries, with a generic message and a warn log.
+    it('answers a JSON body over the parser limit with 413', async () => {
+      const res = await oversizedLogin().expect(413);
+      expect(res.body).toMatchObject({
+        statusCode: 413,
+        message: 'Payload Too Large',
+      });
+      expect(JSON.stringify(res.body)).not.toMatch(/entity|limit|102400/);
+    });
 
     it('refuses a CV over 5 MB with 413', async () => {
       const big = Buffer.concat([
