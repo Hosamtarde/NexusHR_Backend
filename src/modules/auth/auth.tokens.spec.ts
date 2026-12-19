@@ -19,6 +19,21 @@ interface StoredToken {
 const sha256 = (value: string) =>
   createHash('sha256').update(value).digest('hex');
 
+// bcrypt stays real; compare is only wrapped so the calls can be counted.
+jest.mock('bcrypt', () => {
+  const actual: typeof bcrypt = jest.requireActual('bcrypt');
+  return {
+    ...actual,
+    compare: jest.fn((data: string, hash: string) =>
+      actual.compare(data, hash),
+    ),
+  };
+});
+const compare = bcrypt.compare as unknown as jest.Mock<
+  Promise<boolean>,
+  [string, string]
+>;
+
 /** Real JwtService and bcrypt; the refresh token table is an in-memory list. */
 describe('AuthService token handling', () => {
   let jwt: JwtService;
@@ -110,6 +125,42 @@ describe('AuthService token handling', () => {
       await expect(
         service.login({ email: 'nobody@example.test', password: 'Passw0rd!' }),
       ).rejects.toThrow(new UnauthorizedException('Invalid email or password'));
+    });
+
+    describe('one bcrypt comparison per attempt', () => {
+      beforeEach(() => compare.mockClear());
+
+      it('compares an unknown email against a dummy hash of the production cost', async () => {
+        await expect(
+          service.login({
+            email: 'nobody@example.test',
+            password: 'Passw0rd!',
+          }),
+        ).rejects.toThrow('Invalid email or password');
+
+        expect(compare).toHaveBeenCalledTimes(1);
+        expect(compare).toHaveBeenCalledWith(
+          'Passw0rd!',
+          expect.stringMatching(/^\$2[aby]\$10\$/),
+        );
+        await expect(compare.mock.results[0].value).resolves.toBe(false);
+      });
+
+      it('reuses the same dummy hash for every unknown email', async () => {
+        for (const email of ['a@example.test', 'b@example.test']) {
+          await expect(
+            service.login({ email, password: 'Passw0rd!' }),
+          ).rejects.toThrow('Invalid email or password');
+        }
+        const [first, second] = compare.mock.calls.map((call) => call[1]);
+        expect(second).toBe(first);
+      });
+
+      it('also compares the password of an inactive account', async () => {
+        users.get(7)!.status = false;
+        await expect(login()).rejects.toThrow('Account is inactive');
+        expect(compare).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('rejects a wrong password with the same generic message', async () => {

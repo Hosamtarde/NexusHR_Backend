@@ -975,31 +975,31 @@ describe('Security (e2e)', () => {
       });
     });
 
-    // TODO: known bug - an unknown email returns before bcrypt.compare runs,
-    // while a known email always pays for the hash. With the production cost
-    // of 10 the difference is tens of milliseconds, enough to tell existing
-    // accounts apart by response time (src/modules/auth/auth.service.ts:29).
-    it.failing(
-      'takes about as long for an unknown email as for a wrong password',
-      async () => {
-        const known = await factory.user({ email: 'timing@example.test' });
-        await ctx.dataSource.getRepository(UserEntity).update(known.user_id, {
-          password: bcrypt.hashSync('Secret123!', 10),
-        });
+    // An unknown email is compared against a dummy hash of the production
+    // cost (10), so it pays for one bcrypt comparison like a wrong password.
+    // Before, it answered in a few milliseconds against tens for a wrong
+    // password. Medians of 9 attempts and a 0.5 factor leave a wide margin:
+    // the test only fails if one bcrypt comparison is skipped again.
+    it('takes about as long for an unknown email as for a wrong password', async () => {
+      const known = await factory.user({ email: 'timing@example.test' });
+      await ctx.dataSource.getRepository(UserEntity).update(known.user_id, {
+        password: bcrypt.hashSync('Secret123!', 10),
+      });
 
-        const median = async (email: string) => {
-          const times: number[] = [];
-          for (let i = 0; i < 9; i++) {
-            const start = process.hrtime.bigint();
-            await attempt(email, 'Wrong123!').expect(401);
-            times.push(Number(process.hrtime.bigint() - start) / 1e6);
-          }
-          return times.sort((a, b) => a - b)[4];
-        };
-        const wrongPassword = await median(known.email);
-        const unknownEmail = await median('nobody.timing@example.test');
-        expect(unknownEmail).toBeGreaterThan(wrongPassword * 0.5);
-      },
-    );
+      const median = async (email: string) => {
+        const times: number[] = [];
+        for (let i = 0; i < 9; i++) {
+          const start = process.hrtime.bigint();
+          await attempt(email, 'Wrong123!').expect(401);
+          times.push(Number(process.hrtime.bigint() - start) / 1e6);
+        }
+        return times.sort((a, b) => a - b)[4];
+      };
+      // warm-up, so the one-time creation of the dummy hash is not measured
+      await attempt('nobody.warmup@example.test', 'Wrong123!').expect(401);
+      const wrongPassword = await median(known.email);
+      const unknownEmail = await median('nobody.timing@example.test');
+      expect(unknownEmail).toBeGreaterThan(wrongPassword * 0.5);
+    });
   });
 });
