@@ -469,23 +469,21 @@ describe('Security (e2e)', () => {
       const token = await ghostToken();
       for (const path of ['/auth/me', '/employees', '/payroll']) {
         const res = await api.call('get', path, token);
-        // 404 "User #999999 not found" today, see the failing test below
-        expect([401, 404]).toContain(res.status);
+        expect(res.status).toBe(401);
         expect(res.body).not.toHaveProperty('data');
       }
     });
 
-    // TODO: known bug - JwtStrategy.validate expects usersService.findById to
-    // return null for a missing user, but findById throws NotFoundException,
-    // so the strategy's 401 branch is never reached and the API answers 404
-    // "User #<id> not found" (src/modules/auth/jwt.strategy.ts:58,
-    // src/modules/users/users.service.ts:41). Access is still refused.
-    it.failing(
-      'answers a token for a user that does not exist with 401',
-      async () => {
-        await api.call('get', '/auth/me', await ghostToken()).expect(401);
-      },
-    );
+    // usersService.findById throws NotFoundException for a missing user;
+    // JwtStrategy.validate turns it into 401, so the token is refused as an
+    // authentication failure and the user id is not echoed back.
+    it('answers a token for a user that does not exist with 401', async () => {
+      const res = await api
+        .call('get', '/auth/me', await ghostToken())
+        .expect(401);
+      expect(message(res)).toBe('Account is inactive or does not exist');
+      expect(JSON.stringify(res.body)).not.toContain('999999');
+    });
 
     it('accepts the token only in the Authorization header', async () => {
       const token = await api.token(org.hr);

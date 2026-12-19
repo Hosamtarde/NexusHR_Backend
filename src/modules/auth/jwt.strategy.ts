@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
@@ -57,7 +61,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       };
     }
 
-    const user = await this.usersService.findById(payload.sub);
+    // findById throws NotFoundException for a missing user; a valid token for
+    // an account that no longer exists is an authentication failure (401).
+    const user = await this.usersService
+      .findById(payload.sub)
+      .catch((error: unknown) => {
+        if (error instanceof NotFoundException) return null;
+        throw error;
+      });
     if (!user || !user.status) {
       this.cache.delete(payload.sub);
       throw new UnauthorizedException('Account is inactive or does not exist');
