@@ -30,15 +30,17 @@ export class AuthService {
       this.logger.warn(`Login failed: no account found for ${dto.email}`);
       throw new UnauthorizedException('Invalid email or password');
     }
-    if (!user.status) {
-      this.logger.warn(`Login blocked: inactive account ${dto.email}`);
-      throw new UnauthorizedException('Account is inactive');
-    }
 
     const passwordMatches = await bcrypt.compare(dto.password, user.password);
     if (!passwordMatches) {
       this.logger.warn(`Login failed: wrong password for ${dto.email}`);
       throw new UnauthorizedException('Invalid email or password');
+    }
+    // Checked only after the password, so the inactive state is not revealed
+    // to someone who does not know it.
+    if (!user.status) {
+      this.logger.warn(`Login blocked: inactive account ${dto.email}`);
+      throw new UnauthorizedException('Account is inactive');
     }
 
     const tokens = await this.issueTokens(user);

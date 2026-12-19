@@ -119,9 +119,19 @@ describe('AuthService token handling', () => {
       expect(tokens).toHaveLength(0);
     });
 
-    it('rejects an inactive account before checking the password', async () => {
+    it('rejects an inactive account only after the password is correct', async () => {
       users.get(7)!.status = false;
-      await expect(login()).rejects.toThrow('Account is inactive');
+      await expect(login()).rejects.toThrow(
+        new UnauthorizedException('Account is inactive'),
+      );
+      expect(tokens).toHaveLength(0);
+    });
+
+    it('answers a wrong password on an inactive account with the generic message', async () => {
+      users.get(7)!.status = false;
+      await expect(
+        service.login({ email: 'eyad@example.test', password: 'wrong-pass' }),
+      ).rejects.toThrow(new UnauthorizedException('Invalid email or password'));
     });
 
     it('signs an access token with the user claims and a jti', async () => {

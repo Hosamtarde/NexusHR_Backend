@@ -962,19 +962,18 @@ describe('Security (e2e)', () => {
       });
     });
 
-    // TODO: known bug - AuthService.login checks user.status before the
-    // password, so "Account is inactive" comes back for any password. Anyone
-    // can tell that an email belongs to a deactivated account without knowing
-    // its password (src/modules/auth/auth.service.ts:33).
-    it.failing(
-      'answers a deactivated account with a wrong password like an unknown email',
-      async () => {
-        const inactive = await factory.user({ status: false });
-        const unknown = await attempt('nobody.here@example.test', 'Wrong123!');
-        const res = await attempt(inactive.email, 'Wrong123!');
-        expect(comparable(res)).toEqual(comparable(unknown));
-      },
-    );
+    // AuthService.login checks the password before user.status, so only
+    // someone who knows the password learns that the account is inactive.
+    it('answers a deactivated account with a wrong password like an unknown email', async () => {
+      const inactive = await factory.user({ status: false });
+      const unknown = await attempt('nobody.here@example.test', 'Wrong123!');
+      const res = await attempt(inactive.email, 'Wrong123!');
+      expect(comparable(res)).toEqual(comparable(unknown));
+      expect(comparable(res)).toMatchObject({
+        status: 401,
+        message: 'Invalid email or password',
+      });
+    });
 
     // TODO: known bug - an unknown email returns before bcrypt.compare runs,
     // while a known email always pays for the hash. With the production cost
