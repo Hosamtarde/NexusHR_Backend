@@ -15,16 +15,17 @@ Related documents: [`TRACEABILITY.md`](TRACEABILITY.md) (use cases and requireme
 
 | Layer | Tool | Folder | Suites | Tests | Approximate time | Command |
 |---|---|---|---:|---:|---|---|
-| Unit | Jest + ts-jest | `src/**/*.spec.ts`, `test/unit/*.spec.ts` | 75 | 1081 | ~13 s | `npm test` |
-| Integration (real MySQL) | Jest + Nest TestingModule | `test/integration` | 8 | 96 | ~50 s | `npm run test:integration` |
-| E2E (full HTTP) | Jest + supertest | `test/e2e` | 15 | 718 | ~42 s | `npm run test:e2e` |
+| Unit | Jest + ts-jest | `src/**/*.spec.ts`, `test/unit/*.spec.ts` | 75 | 1092 | ~12 s | `npm test` |
+| Integration (real MySQL) | Jest + Nest TestingModule | `test/integration` | 8 | 96 | ~63 s | `npm run test:integration` |
+| E2E (full HTTP) | Jest + supertest | `test/e2e` | 15 | 718 | ~66 s | `npm run test:e2e` |
 | Load | autocannon | `load/` | 10 scenarios × 4 levels | — | ~20 min | `npm run test:load` |
 | Stress | autocannon | `load/` | 7 scenarios × 500 users | — | ~4 min | `npm run test:stress` |
 
-The numbers come from the run of 18 December 2026 described in [Reproducing the results](#-reproducing-the-results).
+The Unit, Integration and E2E numbers come from the run of 19 December 2026, the load and stress numbers from the run of
+18 December 2026, both described in [Reproducing the results](#-reproducing-the-results).
 The times are Jest's own `Time` with a warm ts-jest cache; the very first run on a fresh clone also compiles
 every file and takes longer (about 3 minutes for the Unit layer).
-Four tests are `it.failing`, all in the security suite; see the 🐞 section.
+No test is `it.failing`: the four security findings (issues 22 to 25 in the 🐞 section) are fixed and their tests are normal tests.
 
 - `npm run test:all` runs the first three layers one after the other.
 - `npm run test:cov` runs the Unit layer with a coverage report in `coverage/` (every file of `src`).
@@ -195,14 +196,16 @@ hr (HR, the root)
 
 ## 📈 Coverage (Unit)
 
-Two numbers are reported, from the **same 1081 tests**; only the set of measured files differs.
+Two numbers are reported, from the **same 1092 tests**; only the set of measured files differs.
 
 | Run | Command | Measured files | Statements | Branches | Functions | Lines |
 |---|---|---|---:|---:|---:|---:|
-| Current config | `npm run test:cov` | every `.ts` file of `src` (`collectCoverageFrom: **/*.(t\|j)s`) | 91.08% | 82.47% | **71.45%** (543/760) | 90.70% |
-| Logic only | `npm run test:cov:logic` | the same, minus the exclusion list below | 95.81% | 84.65% | **82.00%** (524/639) | 95.66% |
+| Current config | `npm run test:cov` | every `.ts` file of `src` (`collectCoverageFrom: **/*.(t\|j)s`) | 91.11% | 82.58% | **71.55%** (546/763) | 90.72% |
+| Logic only | `npm run test:cov:logic` | the same, minus the exclusion list below | 95.82% | 84.76% | **82.08%** (527/642) | 95.68% |
 | History: first version of the suite | `npm run test:cov` | every file | 89% | 83% | 68% | 88.66% |
 | History: before this update | `npm run test:cov` | every file | 90.49% | 82.23% | 69.73% (530/760) | 90.11% |
+| History: before the security fixes (18 December) | `npm run test:cov` | every file | 91.08% | 82.47% | 71.45% (543/760) | 90.70% |
+| History: before the security fixes (18 December) | `npm run test:cov:logic` | logic only | 95.81% | 84.65% | 82.00% (524/639) | 95.66% |
 
 ### Why two numbers
 
@@ -228,13 +231,13 @@ Controllers stay in both runs: they are not decorator-only, even if most handler
 | Folder | Lines | Branches | Functions |
 |---|---:|---:|---:|
 | `src (root files)` | 75.68% (56/74) | 50.00% (6/12) | 33.33% (3/9) |
-| `src/common` | 99.59% (243/244) | 96.36% (106/110) | 100.00% (44/44) |
+| `src/common` | 99.60% (252/253) | 95.52% (128/134) | 100.00% (45/45) |
 | `src/database` | 0.00% (0/4) | 100.00% (0/0) | 100.00% (0/0) |
 | `src/database/migrations` | 0.00% (0/223) | 100.00% (0/0) | 0.00% (0/58) |
 | `src/database/seeds` | 0.00% (0/32) | 0.00% (0/4) | 0.00% (0/3) |
 | `src/modules/activity-logs` | 95.16% (59/62) | 75.00% (24/32) | 50.00% (3/6) |
 | `src/modules/attendance` | 91.73% (122/133) | 77.50% (62/80) | 60.00% (12/20) |
-| `src/modules/auth` | 95.93% (165/172) | 82.95% (73/88) | 65.00% (13/20) |
+| `src/modules/auth` | 96.05% (170/177) | 83.70% (77/92) | 68.18% (15/22) |
 | `src/modules/departments` | 91.49% (86/94) | 82.50% (33/40) | 50.00% (7/14) |
 | `src/modules/employees` | 93.75% (150/160) | 83.17% (84/101) | 47.37% (9/19) |
 | `src/modules/leave-balances` | 97.66% (209/214) | 82.29% (79/96) | 83.33% (25/30) |
@@ -251,17 +254,17 @@ Controllers stay in both runs: they are not decorator-only, even if most handler
 | `src/modules/rocketchat` | 97.56% (280/287) | 83.49% (182/218) | 100.00% (46/46) |
 | `src/modules/tasks` | 95.04% (230/242) | 83.72% (144/172) | 71.79% (28/39) |
 | `src/modules/users` | 95.07% (135/142) | 78.79% (52/66) | 57.14% (8/14) |
-| **Total** | **90.70% (4458/4915)** | **82.48% (2066/2505)** | **71.45% (543/760)** |
+| **Total** | **90.73% (4472/4929)** | **82.59% (2092/2533)** | **71.56% (546/763)** |
 
 ### Per folder (logic only, `npm run test:cov:logic` then `npm run coverage:folders -- coverage/logic`)
 
 | Folder | Lines | Branches | Functions |
 |---|---:|---:|---:|
 | `src (root files)` | 90.00% (27/30) | 83.33% (5/6) | 50.00% (3/6) |
-| `src/common` | 99.56% (227/228) | 96.36% (106/110) | 100.00% (42/42) |
+| `src/common` | 99.58% (236/237) | 95.52% (128/134) | 100.00% (43/43) |
 | `src/modules/activity-logs` | 93.10% (27/29) | 75.00% (9/12) | 60.00% (3/5) |
 | `src/modules/attendance` | 91.84% (90/98) | 80.65% (50/62) | 70.59% (12/17) |
-| `src/modules/auth` | 96.00% (120/125) | 84.21% (64/76) | 72.22% (13/18) |
+| `src/modules/auth` | 96.15% (125/130) | 85.00% (68/80) | 75.00% (15/20) |
 | `src/modules/departments` | 89.06% (57/64) | 83.33% (30/36) | 53.85% (7/13) |
 | `src/modules/employees` | 92.31% (84/91) | 85.71% (66/77) | 56.25% (9/16) |
 | `src/modules/leave-balances` | 97.89% (139/142) | 84.72% (61/72) | 88.89% (24/27) |
@@ -278,7 +281,7 @@ Controllers stay in both runs: they are not decorator-only, even if most handler
 | `src/modules/rocketchat` | 97.51% (274/281) | 83.49% (182/218) | 100.00% (46/46) |
 | `src/modules/tasks` | 94.58% (157/166) | 88.39% (99/112) | 77.78% (28/36) |
 | `src/modules/users` | 91.67% (77/84) | 80.43% (37/46) | 57.14% (8/14) |
-| **Total** | **95.67% (3290/3439)** | **84.66% (1738/2053)** | **82.00% (524/639)** |
+| **Total** | **95.68% (3304/3453)** | **84.77% (1764/2081)** | **82.09% (527/642)** |
 
 ### Lowest function coverage
 
@@ -549,8 +552,8 @@ The verdict here is on p95 (95% of the requests are faster than it), which is st
 ## 🐞 Bugs and gaps found
 
 Issues 1 to 21 were found by the first version of the suite and are fixed; each one is still covered by the test that
-found it. Issues 22 to 25 were found by the security suite and are **open**: each one is pinned by an `it.failing` test
-with a `TODO: known bug` comment, and none was fixed in the code.
+found it. Issues 22 to 25 were found by the security suite and fixed on 19 December 2026 (branch `fix/security-findings`):
+their `it.failing` tests are now normal tests, and each fix has its own unit tests.
 
 | # | Problem | Location | Reproduction | Test |
 |---:|---|---|---|---|
@@ -575,10 +578,10 @@ with a `TODO: known bug` comment, and none was fixed in the code.
 | 19 | **FIXED** · A valid PDF CV with an invalid form stays in `uploads/` forever (multer saves before validation) | `src/modules/recruitment/recruitment.controller.ts:46` | `POST /recruitment/apply` with a PDF and a wrong email → 400 and the file stays | `recruitment.e2e` |
 | 20 | **FIXED** · A **cancelled** task past its due date counts as "overdue" in the tasks report and the dashboard | `src/modules/reports/services/tasks-report.service.ts:45` · `dashboard.service.ts:240` | A cancelled task with a past due date and a rate < 100 | `reports.int` |
 | 21 | **FIXED** · **Entities drifting from the migrations:** hand-written constraints (attendance and payslip uniqueness, the token hash and its key, `reports_to`, the report indexes) are not declared in the entities; the first `migration:generate` would generate commands to drop them | `src/modules/*/*.entity.ts` | `dataSource.driver.createSchemaBuilder().log()` gives 17 commands | `schema.int` |
-| 22 | **OPEN** · **User enumeration through a deactivated account:** the status is checked before the password, so "Account is inactive" comes back for any password and tells that the email belongs to a former employee. The unit test `auth.tokens.spec` › rejects an inactive account before checking the password describes this order as intended, so a decision is needed | `src/modules/auth/auth.service.ts:33` | `POST /auth/login` with the email of a deactivated account and any password → 401 "Account is inactive" | `security.e2e` |
-| 23 | **OPEN** · **User enumeration through the response time:** an unknown email returns before `bcrypt.compare`, a known one always pays for the hash (tens of milliseconds at cost 10) | `src/modules/auth/auth.service.ts:29` | Median of 9 logins: unknown email a few ms, known email with a wrong password tens of ms | `security.e2e` |
-| 24 | **OPEN** · A correctly signed token for a user that does not exist gets **404** "User #id not found" instead of 401: `JwtStrategy.validate` expects `findById` to return null but it throws `NotFoundException`. Access is still refused | `src/modules/auth/jwt.strategy.ts:58` · `src/modules/users/users.service.ts:41` | A token with `sub: 999999` signed with `JWT_SECRET` → `GET /auth/me` → 404 | `security.e2e` |
-| 25 | **OPEN** · A JSON body over the 100 kB parser limit gets **500** instead of 413: `HttpExceptionFilter` turns body-parser's `PayloadTooLargeError` into a 500 and logs it as a server error. Nothing is stored and the server keeps running | `src/common/filters/http-exception.filter.ts:20-23` | `POST /auth/login` with a 200 kB password → 500 | `security.e2e` |
+| 22 | **FIXED** · **User enumeration through a deactivated account:** the status was checked before the password, so "Account is inactive" came back for any password and told that the email belonged to a former employee. The password is now checked first; only a correct password on an inactive account gets "Account is inactive". The unit test that described the old order was renamed to `auth.tokens.spec` › rejects an inactive account only after the password is correct | `src/modules/auth/auth.service.ts:61` | `POST /auth/login` with the email of a deactivated account and any password → 401 "Account is inactive" (now: "Invalid email or password") | `security.e2e` · `auth.tokens.spec` |
+| 23 | **FIXED** · **User enumeration through the response time:** an unknown email returned before `bcrypt.compare`, a known one always paid for the hash (tens of milliseconds at cost 10). Every attempt now runs one comparison; an unknown email is compared against a dummy hash of cost 10 created once | `src/modules/auth/auth.service.ts:46` | Median of 9 logins: unknown email a few ms, known email with a wrong password tens of ms (now: about 76 ms for both) | `security.e2e` · `auth.tokens.spec` |
+| 24 | **FIXED** · A correctly signed token for a user that does not exist got **404** "User #id not found" instead of 401: `JwtStrategy.validate` expected `findById` to return null but it throws `NotFoundException`. The strategy now turns that exception into 401 "Account is inactive or does not exist"; `findById` and the cache are unchanged | `src/modules/auth/jwt.strategy.ts:69` | A token with `sub: 999999` signed with `JWT_SECRET` → `GET /auth/me` → 404 (now: 401) | `security.e2e` · `jwt.strategy.spec` |
+| 25 | **FIXED** · A JSON body over the 100 kB parser limit got **500** instead of 413: `HttpExceptionFilter` turned body-parser's `PayloadTooLargeError` into a 500 and logged it as a server error. A non-`HttpException` error that carries a numeric 4xx `status` or `statusCode` now keeps it, with the generic status text as the message and a warn log; anything else is still a 500 with an error log | `src/common/filters/http-exception.filter.ts:26,65` | `POST /auth/login` with a 200 kB password → 500 (now: 413 "Payload Too Large") | `security.e2e` · `http-exception.filter.spec` |
 
 ### Design notes (not necessarily bugs)
 - The attendance report counts `absent` from the records, but absence is never stored (it is derived in payroll),
@@ -630,8 +633,9 @@ which needs `vm.SourceTextModule` (available with `--experimental-vm-modules`) a
 
 ## 🔬 Reproducing the results
 
-Every number in this file comes from one run on **18 December 2026**, made in the order below on the machine
-described here, from a test database started empty.
+The Unit, Integration and E2E numbers in this file come from one run on **19 December 2026**, and the load and stress
+numbers from one run on **18 December 2026** (not repeated after the security fixes, which do not change the work
+of a successful login). Both were made in the order below on the machine described here, from a test database started empty.
 
 ### Software versions
 
@@ -667,7 +671,7 @@ npm run test:db:down
 npm run test:db:up                      # mysql:8.0 on port 3307, waits for the health check
 
 # 1. Unit (no database)
-npm test                                # 75 suites, 1081 tests
+npm test                                # 75 suites, 1092 tests
 npm run test:cov                        # same tests, coverage of all of src  -> coverage/
 npm run coverage:folders                # per-folder table of coverage/
 npm run test:cov:logic                  # same tests, logic files only        -> coverage/logic/
@@ -734,5 +738,5 @@ are computed at the same time. The other scenarios do not hash and are not affec
 | Load p95 and requests/second (⚡) | `npm run test:load` | `load/results/summary.md` (also `.csv`, `.json`) |
 | Login with 12 threads (⚡) | `UV_THREADPOOL_SIZE=12 npm run test:load -- --scenarios=login` | the console table and `load/results/raw/run-<time>.json` of that run |
 | Stress at 500 users (⚡) | `npm run test:stress` (4 and 12 threads) | `load/results/stress-500.md` / `.json` (the committed file is the 12-thread run); `load/results/raw/stress-<time>.json` for each run |
-| Security findings (🐞, `SECURITY_TESTING.md`) | `npm run test:e2e -- security` | the four `it.failing` tests pass while the findings are open |
+| Security findings (🐞, `SECURITY_TESTING.md`) | `npm run test:e2e -- security` | the four finding tests (S-28, S-36, S-37, S-38) pass as normal tests now that the findings are fixed |
 | Use case coverage (`TRACEABILITY.md`) | all of the above | the test names in the matrix |

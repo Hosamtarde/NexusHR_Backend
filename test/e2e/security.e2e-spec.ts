@@ -469,23 +469,21 @@ describe('Security (e2e)', () => {
       const token = await ghostToken();
       for (const path of ['/auth/me', '/employees', '/payroll']) {
         const res = await api.call('get', path, token);
-        // 404 "User #999999 not found" today, see the failing test below
-        expect([401, 404]).toContain(res.status);
+        expect(res.status).toBe(401);
         expect(res.body).not.toHaveProperty('data');
       }
     });
 
-    // TODO: known bug - JwtStrategy.validate expects usersService.findById to
-    // return null for a missing user, but findById throws NotFoundException,
-    // so the strategy's 401 branch is never reached and the API answers 404
-    // "User #<id> not found" (src/modules/auth/jwt.strategy.ts:58,
-    // src/modules/users/users.service.ts:41). Access is still refused.
-    it.failing(
-      'answers a token for a user that does not exist with 401',
-      async () => {
-        await api.call('get', '/auth/me', await ghostToken()).expect(401);
-      },
-    );
+    // usersService.findById throws NotFoundException for a missing user;
+    // JwtStrategy.validate turns it into 401, so the token is refused as an
+    // authentication failure and the user id is not echoed back.
+    it('answers a token for a user that does not exist with 401', async () => {
+      const res = await api
+        .call('get', '/auth/me', await ghostToken())
+        .expect(401);
+      expect(message(res)).toBe('Account is inactive or does not exist');
+      expect(JSON.stringify(res.body)).not.toContain('999999');
+    });
 
     it('accepts the token only in the Authorization header', async () => {
       const token = await api.token(org.hr);
@@ -876,8 +874,7 @@ describe('Security (e2e)', () => {
 
     it('refuses a JSON body over the 100 kB parser limit before any handler runs', async () => {
       const res = await oversizedLogin();
-      // 500 today, see the failing test below
-      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(res.status).toBe(413);
       expect(res.body).not.toHaveProperty('data');
       expect(JSON.stringify(res.body)).not.toMatch(/node_modules|\bat \w+ \(/);
     });
@@ -892,17 +889,17 @@ describe('Security (e2e)', () => {
       expect(await count(RequestEntity)).toBe(before);
     });
 
-    // TODO: known bug - body-parser rejects a JSON body over 100 kB with a
-    // PayloadTooLargeError (status 413), but HttpExceptionFilter catches every
-    // exception and turns anything that is not an HttpException into 500
-    // "Internal server error", and logs it as a server error
-    // (src/common/filters/http-exception.filter.ts:20-23).
-    it.failing(
-      'answers a JSON body over the parser limit with 413',
-      async () => {
-        await oversizedLogin().expect(413);
-      },
-    );
+    // body-parser rejects a JSON body over 100 kB with a PayloadTooLargeError
+    // (status 413). It is not an HttpException, so HttpExceptionFilter keeps
+    // the 4xx status it carries, with a generic message and a warn log.
+    it('answers a JSON body over the parser limit with 413', async () => {
+      const res = await oversizedLogin().expect(413);
+      expect(res.body).toMatchObject({
+        statusCode: 413,
+        message: 'Payload Too Large',
+      });
+      expect(JSON.stringify(res.body)).not.toMatch(/entity|limit|102400/);
+    });
 
     it('refuses a CV over 5 MB with 413', async () => {
       const big = Buffer.concat([
@@ -962,45 +959,44 @@ describe('Security (e2e)', () => {
       });
     });
 
-    // TODO: known bug - AuthService.login checks user.status before the
-    // password, so "Account is inactive" comes back for any password. Anyone
-    // can tell that an email belongs to a deactivated account without knowing
-    // its password (src/modules/auth/auth.service.ts:33).
-    it.failing(
-      'answers a deactivated account with a wrong password like an unknown email',
-      async () => {
-        const inactive = await factory.user({ status: false });
-        const unknown = await attempt('nobody.here@example.test', 'Wrong123!');
-        const res = await attempt(inactive.email, 'Wrong123!');
-        expect(comparable(res)).toEqual(comparable(unknown));
-      },
-    );
+    // AuthService.login checks the password before user.status, so only
+    // someone who knows the password learns that the account is inactive.
+    it('answers a deactivated account with a wrong password like an unknown email', async () => {
+      const inactive = await factory.user({ status: false });
+      const unknown = await attempt('nobody.here@example.test', 'Wrong123!');
+      const res = await attempt(inactive.email, 'Wrong123!');
+      expect(comparable(res)).toEqual(comparable(unknown));
+      expect(comparable(res)).toMatchObject({
+        status: 401,
+        message: 'Invalid email or password',
+      });
+    });
 
-    // TODO: known bug - an unknown email returns before bcrypt.compare runs,
-    // while a known email always pays for the hash. With the production cost
-    // of 10 the difference is tens of milliseconds, enough to tell existing
-    // accounts apart by response time (src/modules/auth/auth.service.ts:29).
-    it.failing(
-      'takes about as long for an unknown email as for a wrong password',
-      async () => {
-        const known = await factory.user({ email: 'timing@example.test' });
-        await ctx.dataSource.getRepository(UserEntity).update(known.user_id, {
-          password: bcrypt.hashSync('Secret123!', 10),
-        });
+    // An unknown email is compared against a dummy hash of the production
+    // cost (10), so it pays for one bcrypt comparison like a wrong password.
+    // Before, it answered in a few milliseconds against tens for a wrong
+    // password. Medians of 9 attempts and a 0.5 factor leave a wide margin:
+    // the test only fails if one bcrypt comparison is skipped again.
+    it('takes about as long for an unknown email as for a wrong password', async () => {
+      const known = await factory.user({ email: 'timing@example.test' });
+      await ctx.dataSource.getRepository(UserEntity).update(known.user_id, {
+        password: bcrypt.hashSync('Secret123!', 10),
+      });
 
-        const median = async (email: string) => {
-          const times: number[] = [];
-          for (let i = 0; i < 9; i++) {
-            const start = process.hrtime.bigint();
-            await attempt(email, 'Wrong123!').expect(401);
-            times.push(Number(process.hrtime.bigint() - start) / 1e6);
-          }
-          return times.sort((a, b) => a - b)[4];
-        };
-        const wrongPassword = await median(known.email);
-        const unknownEmail = await median('nobody.timing@example.test');
-        expect(unknownEmail).toBeGreaterThan(wrongPassword * 0.5);
-      },
-    );
+      const median = async (email: string) => {
+        const times: number[] = [];
+        for (let i = 0; i < 9; i++) {
+          const start = process.hrtime.bigint();
+          await attempt(email, 'Wrong123!').expect(401);
+          times.push(Number(process.hrtime.bigint() - start) / 1e6);
+        }
+        return times.sort((a, b) => a - b)[4];
+      };
+      // warm-up, so the one-time creation of the dummy hash is not measured
+      await attempt('nobody.warmup@example.test', 'Wrong123!').expect(401);
+      const wrongPassword = await median(known.email);
+      const unknownEmail = await median('nobody.timing@example.test');
+      expect(unknownEmail).toBeGreaterThan(wrongPassword * 0.5);
+    });
   });
 });
