@@ -34,12 +34,14 @@ export class ChatbotService {
   /**
    * Answers with the first model that is available. A model that fails starts
    * the question over with the next one: the tools only read, so running them
-   * twice is harmless.
+   * twice is harmless. When `usedTools` is given, the names of the tools that
+   * ran are added to it, for logging.
    */
   async reply(
     message: string,
     user: AuthenticatedUser,
     authorization: string,
+    usedTools?: string[],
   ): Promise<{ reply: string }> {
     const key = `${user.user_id}:${user.role}`;
     const history = this.memory.recall(key);
@@ -51,6 +53,7 @@ export class ChatbotService {
           message,
           user,
           authorization,
+          usedTools,
         );
         if (reply) this.memory.remember(key, message, reply);
         return { reply: reply || NO_ANSWER };
@@ -74,6 +77,7 @@ export class ChatbotService {
     message: string,
     user: AuthenticatedUser,
     authorization: string,
+    usedTools?: string[],
   ): Promise<string> {
     const tools = toolsForRole(user.role);
     const contents: GeminiContent[] = [
@@ -97,7 +101,9 @@ export class ChatbotService {
       if (!calls.length) return this.textOf(parts);
 
       const results = await Promise.all(
-        calls.map((call) => this.runTool(call, tools, user, authorization)),
+        calls.map((call) =>
+          this.runTool(call, tools, user, authorization, usedTools),
+        ),
       );
       // The model's parts go back untouched: they carry its signatures.
       contents.push({ role: 'model', parts }, { role: 'user', parts: results });
@@ -112,6 +118,7 @@ export class ChatbotService {
     tools: ChatbotTool[],
     user: AuthenticatedUser,
     authorization: string,
+    usedTools?: string[],
   ): Promise<GeminiPart> {
     const answer = (response: Record<string, unknown>): GeminiPart => ({
       functionResponse: {
@@ -130,6 +137,7 @@ export class ChatbotService {
     this.logger.log(
       `User #${user.user_id}: tool ${tool.name} ${JSON.stringify(call.args ?? {})}`,
     );
+    usedTools?.push(tool.name);
     const context = { userId: user.user_id, today: getToday() };
     const args = call.args ?? {};
     const result = await this.api.get(tool.path(context, args), authorization);
