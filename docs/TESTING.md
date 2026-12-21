@@ -15,14 +15,15 @@ Related documents: [`TRACEABILITY.md`](TRACEABILITY.md) (use cases and requireme
 
 | Layer | Tool | Folder | Suites | Tests | Approximate time | Command |
 |---|---|---|---:|---:|---|---|
-| Unit | Jest + ts-jest | `src/**/*.spec.ts`, `test/unit/*.spec.ts` | 75 | 1092 | ~12 s | `npm test` |
-| Integration (real MySQL) | Jest + Nest TestingModule | `test/integration` | 8 | 96 | ~63 s | `npm run test:integration` |
-| E2E (full HTTP) | Jest + supertest | `test/e2e` | 15 | 718 | ~66 s | `npm run test:e2e` |
+| Unit | Jest + ts-jest | `src/**/*.spec.ts`, `test/unit/*.spec.ts` | 86 | 1203 | ~12 s | `npm test` |
+| Integration (real MySQL) | Jest + Nest TestingModule | `test/integration` | 8 | 96 | ~57 s | `npm run test:integration` |
+| E2E (full HTTP) | Jest + supertest | `test/e2e` | 17 | 742 | ~54 s | `npm run test:e2e` |
+| **Unit + Integration + E2E** | | | **111** | **2041** | ~2 min | `npm run test:all` |
 | Load | autocannon | `load/` | 10 scenarios × 4 levels | — | ~20 min | `npm run test:load` |
 | Stress | autocannon | `load/` | 7 scenarios × 500 users | — | ~4 min | `npm run test:stress` |
 
-The Unit, Integration and E2E numbers come from the run of 19 December 2026, the load and stress numbers from the run of
-18 December 2026, both described in [Reproducing the results](#-reproducing-the-results).
+The Unit, Integration and E2E suite and test numbers come from the run of 21 December 2026 (the coverage figures in 📈 from
+the run of 19 December 2026), the load and stress numbers from the run of 18 December 2026, both described in [Reproducing the results](#-reproducing-the-results).
 The times are Jest's own `Time` with a warm ts-jest cache; the very first run on a fresh clone also compiles
 every file and takes longer (about 3 minutes for the Unit layer).
 No test is `it.failing`: the four security findings (issues 22 to 25 in the 🐞 section) are fixed and their tests are normal tests.
@@ -654,7 +655,8 @@ which needs `vm.SourceTextModule` (available with `--experimental-vm-modules`) a
 
 ## 🔬 Reproducing the results
 
-The Unit, Integration and E2E numbers in this file come from one run on **19 December 2026**, and the load and stress
+The Unit, Integration and E2E suite and test numbers in this file come from one run on **21 December 2026** (the coverage
+figures from the run of **19 December 2026**), and the load and stress
 numbers from one run on **18 December 2026** (not repeated after the security fixes, which do not change the work
 of a successful login). Both were made in the order below on the machine described here, from a test database started empty.
 
@@ -692,7 +694,7 @@ npm run test:db:down
 npm run test:db:up                      # mysql:8.0 on port 3307, waits for the health check
 
 # 1. Unit (no database)
-npm test                                # 75 suites, 1092 tests
+npm test                                # 86 suites, 1203 tests
 npm run test:cov                        # same tests, coverage of all of src  -> coverage/
 npm run coverage:folders                # per-folder table of coverage/
 npm run test:cov:logic                  # same tests, logic files only        -> coverage/logic/
@@ -700,7 +702,7 @@ npm run coverage:folders -- coverage/logic
 
 # 2. Integration and 3. E2E (each one drops hrms_test and rebuilds it from the 29 migrations first)
 npm run test:integration                # 8 suites, 96 tests
-npm run test:e2e                        # 15 suites, 718 tests
+npm run test:e2e                        # 17 suites, 742 tests
 
 # Optional: which controller handlers the E2E layer calls
 npm run test:e2e -- --coverage --collectCoverageFrom='src/**/*.ts' --coverageDirectory=coverage/e2e
