@@ -538,3 +538,82 @@ the demo data.
 **`mysqldump` without `--default-character-set=utf8mb4` silently corrupts non-Latin text.**
 The backup comes out with a reasonable size and looks fine, but its Arabic rows are converted to `????`,
 which then collide with the unique constraints on restore. Found during a real restore attempt.
+---
+
+## [fix/security-findings] Fixing the four security findings — 2026-12-19
+
+### Goal
+The security suite (`test/e2e/security.e2e-spec.ts`) pinned four open findings with `it.failing` tests
+(S-28, S-36, S-37, S-38 in `SECURITY_TESTING.md`, issues 22 to 25 in `TESTING.md`). All four are fixed and
+their tests are now normal tests.
+
+### Changed files
+| File | Change |
+|---|---|
+| `modules/auth/auth.service.ts` | `login` checks the password before the account status, and always runs one `bcrypt.compare`: against a dummy hash when the email is unknown |
+| `modules/auth/jwt.strategy.ts` | `validate` turns the `NotFoundException` of `findById` into `UnauthorizedException` |
+| `common/filters/http-exception.filter.ts` | A non-`HttpException` error with a numeric 4xx `status` or `statusCode` keeps that status, with a generic message and a warn log |
+
+### Database changes
+None.
+
+### Decisions and reasons
+
+**1. The password is checked before the status (S-36).**
+An inactive account answered "Account is inactive" for any password, so anyone could learn that an email belonged
+to a former employee. Now a wrong password, an unknown email and a wrong password on an inactive account all get
+"Invalid email or password". "Account is inactive" is kept, as the use case requires, but only after a correct
+password: someone who knows the password learns nothing new. The unit test that described the old order
+(`auth.tokens.spec` › rejects an inactive account before checking the password) was changed to the new order and
+renamed (› rejects an inactive account only after the password is correct).
+
+**2. One bcrypt comparison for every attempt (S-37).**
+An unknown email returned before `bcrypt.compare`, in a few milliseconds, while a known email paid for the hash.
+An unknown email is now compared against a dummy hash of a random value, with cost 10 like the real password
+hashes. It is created once, on the first unknown email, and reused, so it adds no work per request. The existing
+log lines are unchanged. Measured after the fix: medians of about 76 ms for a wrong password and for an unknown
+email.
+
+The E2E timing test was kept: it compares medians of 9 attempts with a factor of 0.5, so it only fails if a
+comparison is skipped again, and it passed in five repeated runs. A warm-up request keeps the one-time creation of
+the dummy hash out of the measurement. The unit tests check the call itself (one `bcrypt.compare` against a cost-10
+hash for an unknown email, the same hash every time, and a comparison on the inactive path).
+
+**3. 401, not 404, for a valid token of a missing user (S-38).**
+`UsersService.findById` throws `NotFoundException`, so the 401 branch of `JwtStrategy.validate` was never reached.
+The strategy catches only that exception; `findById` itself is unchanged because other callers rely on the 404, and
+every other error is passed through. The 30 second cache is unchanged: a failed lookup is not cached.
+
+**4. The body parser's 4xx status is kept (S-28).**
+body-parser errors are not `HttpException` instances, so a JSON body over 100 kB became a 500 and was logged as a
+server error. The filter now keeps a numeric 4xx `status` or `statusCode` (413 for `entity.too.large`) and answers
+with the standard status text (`Payload Too Large`), never the error's own message, which can hold internals. It
+is logged at warn level. Invalid JSON already reached the filter as a `BadRequestException` and is unchanged.
+Everything else is still a 500 with an error log, including non-`HttpException` errors with a 5xx or non-numeric
+status.
+
+### Behavior visible to the API client
+| Case | Before | After |
+|---|---|---|
+| Wrong password on an inactive account | 401 "Account is inactive" | 401 "Invalid email or password" |
+| Correct password on an inactive account | 401 "Account is inactive" | unchanged |
+| Valid token, user does not exist | 404 "User #id not found" | 401 "Account is inactive or does not exist" |
+| JSON body over 100 kB | 500 "Internal server error" | 413 "Payload Too Large" |
+
+Every case keeps the unified error shape (`statusCode`, `message`, `path`, `timestamp`).
+
+### Testing
+| Layer | Suites | Tests |
+|---|---:|---:|
+| Unit | 75 | 1092 (11 new) |
+| Integration | 8 | 96 |
+| E2E | 15 | 718 (the four `it.failing` tests are now `it`) |
+
+Coverage of the Unit layer: 91.11% statements, 82.58% branches, 71.55% functions, 90.72% lines with the current
+config; 95.82%, 84.76%, 82.08% and 95.68% for the logic files only. The three changed files have 100% statement,
+function and line coverage. The load and stress tests were not run again.
+
+### Not done
+**The malformed JSON message.** Invalid JSON still answers 400 with the parser's own message
+(`Unexpected end of JSON input`). It does not leak a stack or a path, and it comes from Nest before the filter, so
+it was left as it is.

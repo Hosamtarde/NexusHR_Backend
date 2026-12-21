@@ -11,6 +11,20 @@ import { RefreshTokenEntity } from './refresh-token.entity';
 import { LoginDto } from './dto/login.dto';
 import type { JwtSignOptions } from '@nestjs/jwt';
 
+/** The cost factor used when user passwords are hashed. */
+const PASSWORD_HASH_ROUNDS = 10;
+
+let dummyPasswordHash: Promise<string> | undefined;
+
+/**
+ * A hash of a random value that no password matches, compared against when
+ * the email is unknown. Created once, with the same cost as real hashes.
+ */
+function getDummyPasswordHash(): Promise<string> {
+  dummyPasswordHash ??= bcrypt.hash(randomUUID(), PASSWORD_HASH_ROUNDS);
+  return dummyPasswordHash;
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -26,19 +40,27 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     const user = await this.usersService.findByEmailWithPassword(dto.email);
+
+    // Always pay for one bcrypt comparison, so an unknown email takes as long
+    // as a wrong password and response times do not reveal which accounts exist.
+    const passwordMatches = await bcrypt.compare(
+      dto.password,
+      user ? user.password : await getDummyPasswordHash(),
+    );
+
     if (!user) {
       this.logger.warn(`Login failed: no account found for ${dto.email}`);
       throw new UnauthorizedException('Invalid email or password');
     }
-    if (!user.status) {
-      this.logger.warn(`Login blocked: inactive account ${dto.email}`);
-      throw new UnauthorizedException('Account is inactive');
-    }
-
-    const passwordMatches = await bcrypt.compare(dto.password, user.password);
     if (!passwordMatches) {
       this.logger.warn(`Login failed: wrong password for ${dto.email}`);
       throw new UnauthorizedException('Invalid email or password');
+    }
+    // Checked only after the password, so the inactive state is not revealed
+    // to someone who does not know it.
+    if (!user.status) {
+      this.logger.warn(`Login blocked: inactive account ${dto.email}`);
+      throw new UnauthorizedException('Account is inactive');
     }
 
     const tokens = await this.issueTokens(user);
