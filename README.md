@@ -713,16 +713,34 @@ The Rocket.Chat server used for the notifications and the chatbot runs from [`do
 docker compose -f docker-compose.rocketchat.yml up -d
 ```
 
-The services start in this order (handled by `depends_on`): `mongodb` (must become `healthy`), `mongo-init` (prepares the replica set and exits; `Exited (0)` is normal), then `rocketchat`. Wait about a minute, open `http://localhost:3100` (the container listens on 3000 and is mapped to 3100 on the host; `ROCKETCHAT_PORT` and `ROCKETCHAT_ROOT_URL` change it) and finish the setup wizard to create the admin account.
+The services start in this order (handled by `depends_on`): `mongodb` (must become `healthy`), `mongo-init` (prepares the replica set and exits; `Exited (0)` is normal), then `rocketchat`. Wait about a minute and open `http://localhost:3100` (the container listens on 3000 and is mapped to 3100 on the host).
+
+To use another port, set `ROCKETCHAT_PORT` and `ROCKETCHAT_ROOT_URL` together; if only the port changes, Rocket.Chat warns that the Site URL is still `http://localhost:3100`. For example, for port 3101:
+
+```powershell
+$env:ROCKETCHAT_PORT = "3101"; $env:ROCKETCHAT_ROOT_URL = "http://localhost:3101"
+docker compose -f docker-compose.rocketchat.yml up -d
+```
+
+```bash
+ROCKETCHAT_PORT=3101 ROCKETCHAT_ROOT_URL=http://localhost:3101 docker compose -f docker-compose.rocketchat.yml up -d
+```
+
+The setup wizard has four steps:
+
+1. **Admin info:** full name, username, email and password. The password needs at least 14 characters, at least one lowercase letter, one uppercase letter, one number and one symbol, and no character repeated more than 3 times in a row.
+2. **Organization info:** organization name, industry, size and country (any values work).
+3. **Register your workspace:** the wizard asks for an email and agreement to the terms, and sends that email to Rocket.Chat.
+4. **Awaiting confirmation:** shows a security code that should match the one in the confirmation email. The wizard may wait for the email confirmation, so use an email address you can read.
 
 **2. Create the two bot users** in Administration → Users → New:
 
 | User | Roles | Used for |
 |---|---|---|
-| `nexa` | `bot`, `admin` | Notifications |
-| `chatbot` | `bot`, `user` | The assistant ([chatbot section](#-chatbot-the-nexushr-assistant)) |
+| `nexa` | `user`, `bot`, `admin` | Notifications |
+| `chatbot` | `user`, `bot` | The assistant ([chatbot section](#-chatbot-the-nexushr-assistant)) |
 
-For both, turn off **Require password change** and **Join default channels**. Choose the passwords yourself; they are never written in this repository.
+The New user form already selects the `user` role: keep it, add `bot`, and add `admin` for `nexa`. For the password, use **Set manually**. For both, turn off **Require password change** and **Join default channels**. Choose the passwords yourself; they are never written in this repository.
 
 **3. Create a Personal Access Token for each of them:** sign in once as the user (a private window keeps the admin signed in), open My Account → Personal Access Tokens, create a token, and copy the user id and the token into `.env`:
 
@@ -785,6 +803,7 @@ node scripts/link-demo-chat-accounts.js
 | `503` in the webhook history | `CHATBOT_WEBHOOK_TOKEN` is empty, or the backend was not restarted after `.env` changed |
 | The `chatbot` room does not show up | Rocket.Chat hides an empty direct room until a message arrives; the chatbot sends a welcome message when it can (see [Connecting the chatbot to Rocket.Chat](#-connecting-the-chatbot-to-rocketchat)). Otherwise search for `chatbot` and send the first message |
 | "Not linked" reply | The user never signed in through NexusHR: sign in once on the website, or run `node scripts/link-demo-chat-accounts.js` for the demo accounts |
+| Warning that the Site URL is `http://localhost:3100` while you use another port | `ROCKETCHAT_PORT` was changed without `ROCKETCHAT_ROOT_URL`: set both (see step 1) and run `docker compose -f docker-compose.rocketchat.yml up -d` again |
 | The page comes up blank | Restart the whole project, not the `rocketchat` container alone: `docker compose -f docker-compose.rocketchat.yml restart` |
 
 ---
