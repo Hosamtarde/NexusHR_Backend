@@ -17,7 +17,7 @@ const OWN_DATA_ONLY =
  */
 export function buildSystemPrompt(today: string, role: Role): string {
   return [
-    'You are Nexa, the assistant of the NexusHR system.',
+    'You are the NexusHR assistant.',
     `Today is ${today}.`,
     'Reply in the language of the user. If they write in Arabic, including Palestinian dialect, reply in simple, friendly Arabic.',
     'Keep answers short and write plain text without Markdown.',

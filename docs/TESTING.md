@@ -350,8 +350,20 @@ Only functions with real logic that no unit test reached:
 - **Tokens:** a unique jti, storing only the hash, rotation, treating reuse as theft, logout,
   cleanup after 30 days, the JwtStrategy cache (30 seconds).
 - **Static permission table:** `src/modules/route-policy.spec.ts` reads the metadata of every
-  controller and compares it with `test/support/route-policy.ts` (99 routes); any new route without a permission
+  controller and compares it with `test/support/route-policy.ts` (101 routes); any new route without a permission
   decision fails the test.
+- **Chatbot:** the tools of each role and what each one keeps of the API answer, the model fallback and the
+  memory (`chatbot.service.spec`, `chatbot.tools.spec`, `conversation-memory.spec`, `gemini.client.spec`,
+  `name-match.spec`).
+- **Chatbot in Rocket.Chat:** `webhook-payload.spec` (the body Rocket.Chat sends, from the fixture in
+  `test/support/rocket-chat-webhook.ts`: valid, missing fields, unknown fields, the bot flag), `webhook-guards.spec`
+  (the constant-time secret check, the message_id dedupe with its TTL, the sliding 10-a-minute window, the per-user
+  lock), `chatbot-webhook.service.spec` (right/wrong/empty secret, its own and bot messages ignored, a repeated
+  message_id answered once, the rate limit and the one-question-at-a-time lock, the minted token carries the
+  database role and lives 2 minutes, busy and generic replies, nothing private in the logs),
+  `chatbot-rocketchat.client.spec` (posts as the chatbot, the 4000 character cap, never throws, disabled without
+  settings), `chatbot-direct-room.listener.spec` and `chat-account-ready.spec` (the direct room with the chatbot
+  is opened once per user when an account is created or logged in to, never breaking provisioning or login).
 
 ---
 
@@ -378,8 +390,9 @@ Every request goes through the same pipeline as production, and every successful
 - **Auth:** successful/failed login (a single message), an inactive account, input validation, `/auth/me`, no
   token, a forged signature, an expired token, a refresh token used as an access token, a forged role in the token, rotation and
   reuse, logout.
-- **Permission matrix:** 99 routes × (anonymous, employee, manager, HR) = 396 cases from one table:
-  401 / 403 / allowed, and no 500 on any allowed request.
+- **Permission matrix:** 101 routes × (anonymous, employee, manager, HR) = 404 cases from one table:
+  401 / 403 / allowed, and no 500 on any allowed request. The one exemption is `POST /chatbot/webhook`, public but
+  protected by a shared secret: every actor without the secret gets 401 (503 while the secret is not set).
 - **Employees:** HR creates an employee (the Rocket.Chat account is created with the same password) → the employee logs in →
   edit and department transfer (the channel follows) → duplicate email 409 → validation errors 400 → soft delete → login refused
   and the chat account disabled → the activity log has only the create, update and delete.
@@ -414,6 +427,14 @@ Every request goes through the same pipeline as production, and every successful
   The OWASP mapping of every test is in [`SECURITY_TESTING.md`](SECURITY_TESTING.md).
 - **Rate limiting (the only file with the throttler enabled):** 5 login attempts/minute then 429 in the
   unified error shape with `Retry-After`, 10 refreshes/minute, 3 job applications/hour, 120 requests/minute by default.
+- **Chatbot (`chatbot.e2e-spec.ts`):** a fooled model that asks for every tool about other people: an employee gets
+  nothing about anyone else, a manager their own team without salaries, HR everyone; no token 401, an applicant 403.
+- **Chatbot in Rocket.Chat (`chatbot-webhook.e2e-spec.ts`):** the same fooled model through `POST /chatbot/webhook`
+  with the reply client replaced: wrong or missing secret 401 and no reply, a user token is not enough, empty
+  `CHATBOT_WEBHOOK_TOKEN` 503, an unknown or inactive chat user gets the "contact HR" reply and the model is never
+  called, employee / manager / HR scopes as above, the reply goes to the same `channel_id` as the chatbot, a repeated
+  message_id is answered once, the chatbot's own and bot messages are ignored, and the 200 comes back while the
+  model is still thinking.
 
 ---
 
