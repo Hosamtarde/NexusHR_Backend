@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
+import { RocketChatModule } from '../rocketchat/rocketchat.module';
+import { ChatbotDirectRoomListener } from './chatbot-direct-room.listener';
 import { ChatbotRocketChatClient } from './chatbot-rocketchat.client';
 import { ChatbotWebhookController } from './chatbot-webhook.controller';
 import { ChatbotWebhookService } from './chatbot-webhook.service';
@@ -12,6 +14,7 @@ import { InternalApiClient } from './internal-api.client';
 
 @Module({
   imports: [
+    RocketChatModule,
     // Same secret as AuthModule: the webhook signs access tokens that
     // JwtStrategy accepts. Their lifetime is set where they are signed.
     JwtModule.registerAsync({
@@ -30,6 +33,7 @@ import { InternalApiClient } from './internal-api.client';
     ConversationMemory,
     ChatbotRocketChatClient,
     ChatbotWebhookService,
+    ChatbotDirectRoomListener,
   ],
 })
 export class ChatbotModule {}
