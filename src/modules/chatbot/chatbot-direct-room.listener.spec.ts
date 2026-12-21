@@ -2,8 +2,10 @@ import { Logger } from '@nestjs/common';
 import { FakeRocketChat } from '../../../test/support/fake-rocket-chat';
 import {
   ChatbotDirectRoomListener,
-  WELCOME_MESSAGE,
+  WELCOME_MESSAGES,
 } from './chatbot-direct-room.listener';
+
+const ARABIC = /[\u0600-\u06FF]/;
 
 describe('ChatbotDirectRoomListener', () => {
   let chat: {
@@ -61,7 +63,7 @@ describe('ChatbotDirectRoomListener', () => {
     await listener.ensureDirectRoom(EVENT);
     expect(chat.createDirectRoom).toHaveBeenCalledTimes(1);
     expect(chat.isRoomEmpty).toHaveBeenCalledTimes(1);
-    expect(chat.postMessage).toHaveBeenCalledTimes(1);
+    expect(chat.postMessage).toHaveBeenCalledTimes(2);
   });
 
   it('skips silently when the chatbot client is disabled', async () => {
@@ -88,12 +90,35 @@ describe('ChatbotDirectRoomListener', () => {
   });
 
   describe('welcome message', () => {
-    it('is posted once in the room when the room is empty', async () => {
+    it('is posted as two messages, English then Arabic, when the room is empty', async () => {
       chat.isRoomEmpty.mockResolvedValue(true);
       await listener.ensureDirectRoom(EVENT);
       expect(chat.isRoomEmpty).toHaveBeenCalledWith('dm-7');
+      expect(chat.postMessage).toHaveBeenCalledTimes(2);
+      const [first, second] = chat.postMessage.mock.calls as [string, string][];
+      expect(first).toEqual(['dm-7', WELCOME_MESSAGES[0]]);
+      expect(second).toEqual(['dm-7', WELCOME_MESSAGES[1]]);
+      expect(first[1]).not.toMatch(ARABIC);
+      expect(second[1]).toMatch(ARABIC);
+    });
+
+    it('does not post the Arabic message when the English one fails', async () => {
+      chat.isRoomEmpty.mockResolvedValue(true);
+      chat.postMessage.mockResolvedValue(false);
+      await listener.ensureDirectRoom(EVENT);
       expect(chat.postMessage).toHaveBeenCalledTimes(1);
-      expect(chat.postMessage).toHaveBeenCalledWith('dm-7', WELCOME_MESSAGE);
+      expect(chat.postMessage).toHaveBeenCalledWith(
+        'dm-7',
+        WELCOME_MESSAGES[0],
+      );
+    });
+
+    it('does nothing on a second event for the same user', async () => {
+      chat.isRoomEmpty.mockResolvedValue(true);
+      await listener.ensureDirectRoom(EVENT);
+      chat.postMessage.mockClear();
+      await listener.ensureDirectRoom(EVENT);
+      expect(chat.postMessage).not.toHaveBeenCalled();
     });
 
     it('is not posted when the room already has messages', async () => {
@@ -118,14 +143,16 @@ describe('ChatbotDirectRoomListener', () => {
       expect(chat.postMessage).not.toHaveBeenCalled();
     });
 
-    it('is English first, then Arabic after a blank line', () => {
-      const [english, arabic, ...rest] = WELCOME_MESSAGE.split('\n\n');
+    it('is one English text and one Arabic text', () => {
+      const [english, arabic, ...rest] = WELCOME_MESSAGES;
       expect(rest).toEqual([]);
       expect(english).toBe(
         'Hi! I am the NexusHR assistant. Ask me about your leave balance, requests, tasks, attendance or payslips.',
       );
+      expect(english).not.toMatch(ARABIC);
       expect(arabic).toMatch(/^[\u0600-\u06FF]/);
       expect(arabic).toContain('NexusHR');
+      expect(arabic).not.toContain('\n');
     });
 
     it('logs a warning when the welcome cannot be posted', async () => {
