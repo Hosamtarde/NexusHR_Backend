@@ -15,10 +15,10 @@ Related documents: [`TRACEABILITY.md`](TRACEABILITY.md) (use cases and requireme
 
 | Layer | Tool | Folder | Suites | Tests | Approximate time | Command |
 |---|---|---|---:|---:|---|---|
-| Unit | Jest + ts-jest | `src/**/*.spec.ts`, `test/unit/*.spec.ts` | 86 | 1203 | ~12 s | `npm test` |
+| Unit | Jest + ts-jest | `src/**/*.spec.ts`, `test/unit/*.spec.ts` | 88 | 1247 | ~12 s | `npm test` |
 | Integration (real MySQL) | Jest + Nest TestingModule | `test/integration` | 8 | 96 | ~57 s | `npm run test:integration` |
 | E2E (full HTTP) | Jest + supertest | `test/e2e` | 17 | 742 | ~54 s | `npm run test:e2e` |
-| **Unit + Integration + E2E** | | | **111** | **2041** | ~2 min | `npm run test:all` |
+| **Unit + Integration + E2E** | | | **113** | **2085** | ~2 min | `npm run test:all` |
 | Load | autocannon | `load/` | 10 scenarios × 4 levels | — | ~20 min | `npm run test:load` |
 | Stress | autocannon | `load/` | 7 scenarios × 500 users | — | ~4 min | `npm run test:stress` |
 
@@ -360,11 +360,15 @@ Only functions with real logic that no unit test reached:
   `test/support/rocket-chat-webhook.ts`: valid, missing fields, unknown fields, the bot flag), `webhook-guards.spec`
   (the constant-time secret check, the message_id dedupe with its TTL, the sliding 10-a-minute window, the per-user
   lock), `chatbot-webhook.service.spec` (right/wrong/empty secret, its own and bot messages ignored, a repeated
-  message_id answered once, the rate limit and the one-question-at-a-time lock, the minted token carries the
-  database role and lives 2 minutes, busy and generic replies, nothing private in the logs),
+  message_id answered once, the rate limit and the one-question-at-a-time lock, the "still working" notice sent
+  once per running question, the minted token carries the database role and lives 2 minutes, busy and generic
+  replies, every fixed reply in English and Arabic following the language of the message, nothing private in the
+  logs), `reply-language.spec` (Arabic, English, mixed and empty text),
   `chatbot-rocketchat.client.spec` (posts as the chatbot, the 4000 character cap, never throws, disabled without
-  settings), `chatbot-direct-room.listener.spec` and `chat-account-ready.spec` (the direct room with the chatbot
-  is opened once per user when an account is created or logged in to, never breaking provisioning or login).
+  settings, the room id from `im.create`, `im.history` empty only on a confirmed empty list),
+  `chatbot-direct-room.listener.spec` and `chat-account-ready.spec` (the direct room with the chatbot is opened
+  once per user when an account is created or logged in to, never breaking provisioning or login; the welcome
+  message is posted only in an empty room, and never when `im.create` or `im.history` fails).
 
 ---
 
@@ -694,7 +698,7 @@ npm run test:db:down
 npm run test:db:up                      # mysql:8.0 on port 3307, waits for the health check
 
 # 1. Unit (no database)
-npm test                                # 86 suites, 1203 tests
+npm test                                # 88 suites, 1247 tests
 npm run test:cov                        # same tests, coverage of all of src  -> coverage/
 npm run coverage:folders                # per-folder table of coverage/
 npm run test:cov:logic                  # same tests, logic files only        -> coverage/logic/

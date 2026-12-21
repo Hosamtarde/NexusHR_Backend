@@ -75,13 +75,74 @@ describe('ChatbotRocketChatClient', () => {
     expect(warnings.join('\n')).not.toContain('chatbot-pat-secret');
   });
 
-  it('opens a direct room by username', async () => {
+  it('opens a direct room by username and returns its id', async () => {
     respond(200, { success: true, room: { _id: 'dm' } });
-    await expect(client().createDirectRoom('eyad')).resolves.toBe(true);
+    await expect(client().createDirectRoom('eyad')).resolves.toBe('dm');
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('http://chat.example.test/api/v1/im.create');
     expect(JSON.parse(init.body as string)).toEqual({ username: 'eyad' });
+  });
+
+  it.each([
+    ['a refusal', 403, { success: false, error: 'not allowed' }],
+    ['an answer without a room', 200, { success: true }],
+    ['an empty room id', 200, { success: true, room: { _id: '' } }],
+  ])('returns null for %s from im.create', async (_name, status, body) => {
+    respond(status, body);
+    await expect(client().createDirectRoom('eyad')).resolves.toBeNull();
+  });
+
+  it('returns null when im.create cannot be reached', async () => {
+    fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+    await expect(client().createDirectRoom('eyad')).resolves.toBeNull();
+  });
+
+  describe('isRoomEmpty', () => {
+    it('reads one message of the room history as the chatbot', async () => {
+      respond(200, { success: true, messages: [] });
+      await expect(client().isRoomEmpty('dm 1')).resolves.toBe(true);
+
+      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url).toBe(
+        'http://chat.example.test/api/v1/im.history?roomId=dm+1&count=1',
+      );
+      expect(init.method).toBe('GET');
+      expect(init.body).toBeUndefined();
+      expect(init.headers).toMatchObject({
+        'X-User-Id': 'rc-chatbot',
+        'X-Auth-Token': 'chatbot-pat-secret',
+      });
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it('is false when the room has a message', async () => {
+      respond(200, { success: true, messages: [{ _id: 'm1', msg: 'hi' }] });
+      await expect(client().isRoomEmpty('dm')).resolves.toBe(false);
+    });
+
+    it.each([
+      ['a refusal', 403, { success: false, error: 'not allowed' }],
+      ['success false', 200, { success: false }],
+      ['no messages field', 200, { success: true }],
+      ['messages that are not a list', 200, { success: true, messages: {} }],
+    ])('treats %s as not empty', async (_name, status, body) => {
+      respond(status, body);
+      await expect(client().isRoomEmpty('dm')).resolves.toBe(false);
+    });
+
+    it('treats a network error or a body that is not JSON as not empty, without secrets in the logs', async () => {
+      fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+      await expect(client().isRoomEmpty('dm')).resolves.toBe(false);
+
+      fetchMock.mockResolvedValue(new Response('oops', { status: 500 }));
+      await expect(client().isRoomEmpty('dm')).resolves.toBe(false);
+
+      const all = warnings.join('\n');
+      expect(all).toContain('im.history');
+      expect(all).not.toContain('chatbot-pat-secret');
+      expect(all).not.toContain('roomId=');
+    });
   });
 
   it.each([
@@ -93,7 +154,8 @@ describe('ChatbotRocketChatClient', () => {
 
     expect(disabled.isEnabled()).toBe(false);
     await expect(disabled.postMessage('room-1', 'x')).resolves.toBe(false);
-    await expect(disabled.createDirectRoom('eyad')).resolves.toBe(false);
+    await expect(disabled.createDirectRoom('eyad')).resolves.toBeNull();
+    await expect(disabled.isRoomEmpty('dm')).resolves.toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(warnings[0]).toContain('disabled');
   });

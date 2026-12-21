@@ -155,13 +155,13 @@ describe('chatbot webhook from Rocket.Chat (e2e)', () => {
 
   it('tells an unknown chat user to contact HR, without calling the model', async () => {
     await ask(org.employee, { user_id: 'rc-nobody' });
-    expect(posts.map((p) => p.text)).toEqual([WEBHOOK_REPLIES.NOT_LINKED]);
+    expect(posts.map((p) => p.text)).toEqual([WEBHOOK_REPLIES.en.NOT_LINKED]);
     expect(modelCalls).toBe(0);
   });
 
   it('treats an inactive employee like an unknown one', async () => {
     await ask(inactive);
-    expect(posts.map((p) => p.text)).toEqual([WEBHOOK_REPLIES.NOT_LINKED]);
+    expect(posts.map((p) => p.text)).toEqual([WEBHOOK_REPLIES.en.NOT_LINKED]);
     expect(modelCalls).toBe(0);
   });
 

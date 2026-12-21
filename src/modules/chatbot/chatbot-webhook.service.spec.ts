@@ -13,6 +13,7 @@ import { Role } from '../../common/enums/enums';
 import {
   ChatbotWebhookService,
   WEBHOOK_REPLIES,
+  webhookReply,
 } from './chatbot-webhook.service';
 import { ModelUnavailableError } from './gemini.client';
 
@@ -142,7 +143,7 @@ describe('ChatbotWebhookService', () => {
       findOne.mockResolvedValue(null);
       await send();
       expect(reply).not.toHaveBeenCalled();
-      expect(posted()).toEqual([WEBHOOK_REPLIES.NOT_LINKED]);
+      expect(posted()).toEqual([WEBHOOK_REPLIES.en.NOT_LINKED]);
     });
 
     it('asks the brain as the user, with a short-lived token carrying the database role', async () => {
@@ -180,7 +181,7 @@ describe('ChatbotWebhookService', () => {
 
       expect(reply).toHaveBeenCalledTimes(11);
       expect(
-        posted().filter((text) => text === WEBHOOK_REPLIES.TOO_MANY),
+        posted().filter((text) => text === WEBHOOK_REPLIES.en.TOO_MANY),
       ).toHaveLength(1);
     });
 
@@ -197,23 +198,107 @@ describe('ChatbotWebhookService', () => {
       for (let i = 0; i < 5 && !postMessage.mock.calls.length; i += 1) {
         await tick();
       }
-      expect(posted()).toEqual([WEBHOOK_REPLIES.STILL_WORKING]);
+      expect(posted()).toEqual([WEBHOOK_REPLIES.en.STILL_WORKING]);
       expect(reply).toHaveBeenCalledTimes(1);
 
       finish({ reply: 'first answer' });
       await settle();
       await send();
       expect(posted()).toEqual([
-        WEBHOOK_REPLIES.STILL_WORKING,
+        WEBHOOK_REPLIES.en.STILL_WORKING,
         'first answer',
         'You have 13 days left',
       ]);
     });
 
+    describe('the still-working notice', () => {
+      let finish!: (value: { reply: string }) => void;
+      const tick = () => new Promise((resolve) => setImmediate(resolve));
+      const flush = async () => {
+        for (let i = 0; i < 5; i += 1) await tick();
+      };
+      const startSlowQuestion = async () => {
+        reply.mockImplementationOnce(
+          () => new Promise((resolve) => (finish = resolve)),
+        );
+        service.receive(webhookBody());
+        await tick();
+      };
+      const stillWorking = () =>
+        posted().filter((text) => text === WEBHOOK_REPLIES.en.STILL_WORKING);
+
+      it('is sent once per running question; later messages are ignored', async () => {
+        await startSlowQuestion();
+        for (let i = 0; i < 3; i += 1) {
+          service.receive(webhookBody());
+          await flush();
+        }
+        expect(posted()).toEqual([WEBHOOK_REPLIES.en.STILL_WORKING]);
+        expect(reply).toHaveBeenCalledTimes(1);
+        expect(
+          logs.filter((line) =>
+            line.includes('previous question still running'),
+          ),
+        ).toHaveLength(1);
+
+        finish({ reply: 'first answer' });
+        await settle();
+        expect(posted()).toEqual([
+          WEBHOOK_REPLIES.en.STILL_WORKING,
+          'first answer',
+        ]);
+      });
+
+      it('is sent again for an overlap with the next running question', async () => {
+        await startSlowQuestion();
+        service.receive(webhookBody());
+        await flush();
+        finish({ reply: 'first answer' });
+        await settle();
+
+        await startSlowQuestion();
+        service.receive(webhookBody());
+        await flush();
+        service.receive(webhookBody());
+        await flush();
+        expect(stillWorking()).toHaveLength(2);
+
+        finish({ reply: 'second answer' });
+        await settle();
+        expect(posted()).toEqual([
+          WEBHOOK_REPLIES.en.STILL_WORKING,
+          'first answer',
+          WEBHOOK_REPLIES.en.STILL_WORKING,
+          'second answer',
+        ]);
+      });
+
+      it('is told separately to each chat user', async () => {
+        await startSlowQuestion();
+        service.receive(webhookBody());
+        await flush();
+        expect(stillWorking()).toHaveLength(1);
+
+        let finishOther!: (value: { reply: string }) => void;
+        reply.mockImplementationOnce(
+          () => new Promise((resolve) => (finishOther = resolve)),
+        );
+        service.receive(webhookBody({ user_id: 'rc-other' }));
+        await tick();
+        service.receive(webhookBody({ user_id: 'rc-other' }));
+        await flush();
+        expect(stillWorking()).toHaveLength(2);
+
+        finish({ reply: 'first answer' });
+        finishOther({ reply: 'other answer' });
+        await settle();
+      });
+    });
+
     it('refuses a message longer than the website allows, without the model', async () => {
       await send({ text: 'x'.repeat(501) });
       expect(reply).not.toHaveBeenCalled();
-      expect(posted()).toEqual([WEBHOOK_REPLIES.TOO_LONG]);
+      expect(posted()).toEqual([WEBHOOK_REPLIES.en.TOO_LONG]);
     });
   });
 
@@ -224,7 +309,7 @@ describe('ChatbotWebhookService', () => {
     ])('says the assistant is busy when %s', async (_name, error) => {
       reply.mockRejectedValue(error);
       await send();
-      expect(posted()).toEqual([WEBHOOK_REPLIES.BUSY]);
+      expect(posted()).toEqual([WEBHOOK_REPLIES.en.BUSY]);
     });
 
     it.each([
@@ -233,7 +318,7 @@ describe('ChatbotWebhookService', () => {
     ])('posts a generic message when %s', async (_name, error) => {
       reply.mockRejectedValue(error);
       await send();
-      expect(posted()).toEqual([WEBHOOK_REPLIES.FAILED]);
+      expect(posted()).toEqual([WEBHOOK_REPLIES.en.FAILED]);
       expect(logs.join('\n')).not.toContain('SQL secret details');
     });
 
@@ -242,6 +327,86 @@ describe('ChatbotWebhookService', () => {
       postMessage.mockRejectedValue(new Error('network'));
       await expect(send()).resolves.toEqual({ status: 'accepted' });
       expect(service.pending.size).toBe(0);
+    });
+  });
+
+  describe('language of the fixed replies', () => {
+    // Written as escapes: the repository is English only.
+    const ARABIC_QUESTION =
+      '\u0643\u0645 \u064A\u0648\u0645 \u0625\u062C\u0627\u0632\u0629 \u0628\u0642\u064A \u0644\u064A\u061F';
+    const ARABIC = /[\u0600-\u06FF]/;
+    const KEYS = [
+      'NOT_LINKED',
+      'TOO_MANY',
+      'STILL_WORKING',
+      'TOO_LONG',
+      'BUSY',
+      'FAILED',
+    ] as const;
+
+    it.each(KEYS)('has %s in English and in Arabic', (key) => {
+      expect(WEBHOOK_REPLIES.en[key]).not.toMatch(ARABIC);
+      expect(WEBHOOK_REPLIES.ar[key]).toMatch(ARABIC);
+      expect(webhookReply(key, 'hello')).toBe(WEBHOOK_REPLIES.en[key]);
+      expect(webhookReply(key, ARABIC_QUESTION)).toBe(WEBHOOK_REPLIES.ar[key]);
+      expect(webhookReply(key, `leave ${ARABIC_QUESTION}`)).toBe(
+        WEBHOOK_REPLIES.ar[key],
+      );
+      expect(webhookReply(key, '')).toBe(WEBHOOK_REPLIES.en[key]);
+    });
+
+    it('gives the length limit in both languages', () => {
+      expect(WEBHOOK_REPLIES.en.TOO_LONG).toContain('500');
+      expect(WEBHOOK_REPLIES.ar.TOO_LONG).toContain('500');
+    });
+
+    it('tells an unknown user to contact HR in Arabic when asked in Arabic', async () => {
+      findOne.mockResolvedValue(null);
+      await send({ text: ARABIC_QUESTION });
+      expect(posted()).toEqual([WEBHOOK_REPLIES.ar.NOT_LINKED]);
+    });
+
+    it('refuses a long Arabic message in Arabic', async () => {
+      await send({ text: '\u0627'.repeat(501) });
+      expect(posted()).toEqual([WEBHOOK_REPLIES.ar.TOO_LONG]);
+    });
+
+    it('says busy, or that something failed, in Arabic', async () => {
+      reply.mockRejectedValueOnce(new ModelUnavailableError('503'));
+      await send({ text: ARABIC_QUESTION });
+      reply.mockRejectedValueOnce(new Error('boom'));
+      await send({ text: ARABIC_QUESTION });
+      expect(posted()).toEqual([
+        WEBHOOK_REPLIES.ar.BUSY,
+        WEBHOOK_REPLIES.ar.FAILED,
+      ]);
+    });
+
+    it('answers a database failure in Arabic', async () => {
+      findOne.mockRejectedValue(new Error('db down'));
+      await send({ text: ARABIC_QUESTION });
+      expect(posted()).toEqual([WEBHOOK_REPLIES.ar.FAILED]);
+    });
+
+    it('warns about the limit in Arabic when the extra message is Arabic', async () => {
+      for (let i = 0; i < 10; i += 1) await send();
+      await send({ text: ARABIC_QUESTION });
+      expect(posted().slice(-1)).toEqual([WEBHOOK_REPLIES.ar.TOO_MANY]);
+    });
+
+    it('says it is still working in the language of the extra message', async () => {
+      let finish!: (value: { reply: string }) => void;
+      reply.mockImplementationOnce(
+        () => new Promise((resolve) => (finish = resolve)),
+      );
+      service.receive(webhookBody());
+      const tick = () => new Promise((resolve) => setImmediate(resolve));
+      await tick();
+      service.receive(webhookBody({ text: ARABIC_QUESTION }));
+      for (let i = 0; i < 5; i += 1) await tick();
+      expect(posted()).toEqual([WEBHOOK_REPLIES.ar.STILL_WORKING]);
+      finish({ reply: 'done' });
+      await settle();
     });
   });
 

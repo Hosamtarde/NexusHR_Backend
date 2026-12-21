@@ -24,6 +24,7 @@ import {
   secretMatches,
   SlidingWindowLimiter,
 } from './webhook-guards';
+import { detectLanguage, type ReplyLanguage } from './reply-language';
 import { parseWebhookPayload, WebhookPayload } from './webhook-payload';
 
 /** Lifetime of the token minted for one question: enough for its tool calls. */
@@ -32,16 +33,49 @@ const DEDUPE_TTL_MS = 5 * 60 * 1000;
 const RATE_LIMIT = 10;
 const RATE_WINDOW_MS = 60 * 1000;
 
-export const WEBHOOK_REPLIES = {
-  NOT_LINKED:
-    'Your chat account is not linked to a NexusHR account. Please contact HR.',
-  TOO_MANY: 'You are sending too many messages. Please try again in a minute.',
-  STILL_WORKING:
-    'I am still working on your previous question. Please wait for the answer.',
-  TOO_LONG: `Your message is too long. Please keep it under ${MAX_MESSAGE_LENGTH} characters.`,
-  BUSY: 'The assistant is busy, please try again in a minute.',
-  FAILED: 'Sorry, something went wrong. Please try again later.',
-} as const;
+export type WebhookReplyKey =
+  'NOT_LINKED' | 'TOO_MANY' | 'STILL_WORKING' | 'TOO_LONG' | 'BUSY' | 'FAILED';
+
+/**
+ * The fixed replies, in each language. The Arabic texts are written as
+ * escapes because the repository is English only.
+ */
+export const WEBHOOK_REPLIES: Record<
+  ReplyLanguage,
+  Record<WebhookReplyKey, string>
+> = {
+  en: {
+    NOT_LINKED:
+      'Your chat account is not linked to a NexusHR account. Please contact HR.',
+    TOO_MANY:
+      'You are sending too many messages. Please try again in a minute.',
+    STILL_WORKING:
+      'I am still working on your previous question. Please wait for the answer.',
+    TOO_LONG: `Your message is too long. Please keep it under ${MAX_MESSAGE_LENGTH} characters.`,
+    BUSY: 'The assistant is busy, please try again in a minute.',
+    FAILED: 'Sorry, something went wrong. Please try again later.',
+  },
+  ar: {
+    NOT_LINKED:
+      '\u062D\u0633\u0627\u0628\u0643 \u0641\u064A \u0627\u0644\u062F\u0631\u062F\u0634\u0629 \u063A\u064A\u0631 \u0645\u0631\u0628\u0648\u0637 \u0628\u062D\u0633\u0627\u0628 NexusHR. \u064A\u0631\u062C\u0649 \u0627\u0644\u062A\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0645\u0648\u0627\u0631\u062F \u0627\u0644\u0628\u0634\u0631\u064A\u0629.',
+    TOO_MANY:
+      '\u0623\u0646\u062A \u062A\u0631\u0633\u0644 \u0631\u0633\u0627\u0626\u0644 \u0643\u062B\u064A\u0631\u0629. \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0628\u0639\u062F \u062F\u0642\u064A\u0642\u0629.',
+    STILL_WORKING:
+      '\u0645\u0627 \u0632\u0644\u062A \u0623\u0639\u0645\u0644 \u0639\u0644\u0649 \u0633\u0624\u0627\u0644\u0643 \u0627\u0644\u0633\u0627\u0628\u0642. \u064A\u0631\u062C\u0649 \u0627\u0646\u062A\u0638\u0627\u0631 \u0627\u0644\u0625\u062C\u0627\u0628\u0629.',
+    TOO_LONG: `\u0631\u0633\u0627\u0644\u062A\u0643 \u0637\u0648\u064A\u0644\u0629 \u062C\u062F\u064B\u0627. \u064A\u0631\u062C\u0649 \u0623\u0646 \u062A\u0643\u0648\u0646 \u0623\u0642\u0644 \u0645\u0646 ${MAX_MESSAGE_LENGTH} \u062D\u0631\u0641.`,
+    BUSY: '\u0627\u0644\u0645\u0633\u0627\u0639\u062F \u0645\u0634\u063A\u0648\u0644 \u062D\u0627\u0644\u064A\u064B\u0627\u060C \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0628\u0639\u062F \u062F\u0642\u064A\u0642\u0629.',
+    FAILED:
+      '\u0639\u0630\u0631\u064B\u0627\u060C \u062D\u062F\u062B \u062E\u0637\u0623 \u0645\u0627. \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0644\u0627\u062D\u0642\u064B\u0627.',
+  },
+};
+
+/** The fixed reply for this key, in the language of the message. */
+export function webhookReply(
+  key: WebhookReplyKey,
+  messageText: string,
+): string {
+  return WEBHOOK_REPLIES[detectLanguage(messageText)][key];
+}
 
 export type WebhookOutcome = 'accepted' | 'ignored';
 
@@ -61,6 +95,8 @@ export class ChatbotWebhookService {
   /** Chat users already told about the limit in the current window. */
   private readonly warnedAboutLimit = new RecentIds(RATE_WINDOW_MS);
   private readonly running = new KeyedLock();
+  /** Chat users already told that their running question is not done yet. */
+  private readonly toldStillWorking = new Set<string>();
   /** The background jobs still running; the tests wait for them. */
   readonly pending = new Set<Promise<void>>();
 
@@ -128,13 +164,16 @@ export class ChatbotWebhookService {
     if (!this.limiter.allow(chatUser)) {
       this.logger.warn(`Chat user ${chatUser}: rate limited`);
       if (this.warnedAboutLimit.firstTime(chatUser)) {
-        await this.post(payload, WEBHOOK_REPLIES.TOO_MANY);
+        await this.postReply(payload, 'TOO_MANY');
       }
       return;
     }
     if (!this.running.tryAcquire(chatUser)) {
+      // One notice per running question; later messages are dropped quietly.
+      if (this.toldStillWorking.has(chatUser)) return;
+      this.toldStillWorking.add(chatUser);
       this.logger.log(`Chat user ${chatUser}: previous question still running`);
-      await this.post(payload, WEBHOOK_REPLIES.STILL_WORKING);
+      await this.postReply(payload, 'STILL_WORKING');
       return;
     }
 
@@ -142,12 +181,12 @@ export class ChatbotWebhookService {
       const user = await this.findUser(chatUser);
       if (!user) {
         this.logger.warn(`Chat user ${chatUser}: no active linked account`);
-        await this.post(payload, WEBHOOK_REPLIES.NOT_LINKED);
+        await this.postReply(payload, 'NOT_LINKED');
         return;
       }
       if (payload.text.length > MAX_MESSAGE_LENGTH) {
         this.logger.log(`User #${user.user_id}: message too long`);
-        await this.post(payload, WEBHOOK_REPLIES.TOO_LONG);
+        await this.postReply(payload, 'TOO_LONG');
         return;
       }
 
@@ -165,7 +204,7 @@ export class ChatbotWebhookService {
       } catch (error) {
         const busy = this.isBusy(error);
         outcome = busy ? 'busy' : 'failed';
-        text = busy ? WEBHOOK_REPLIES.BUSY : WEBHOOK_REPLIES.FAILED;
+        text = webhookReply(busy ? 'BUSY' : 'FAILED', payload.text);
         if (!busy) {
           this.logger.error(
             `User #${user.user_id}: chatbot error ${error instanceof Error ? error.name : 'unknown'}`,
@@ -181,9 +220,10 @@ export class ChatbotWebhookService {
       this.logger.error(
         `Chat user ${chatUser}: webhook processing failed: ${error instanceof Error ? error.name : 'unknown error'}`,
       );
-      await this.post(payload, WEBHOOK_REPLIES.FAILED);
+      await this.postReply(payload, 'FAILED');
     } finally {
       this.running.release(chatUser);
+      this.toldStillWorking.delete(chatUser);
     }
   }
 
@@ -227,6 +267,14 @@ export class ChatbotWebhookService {
       (error instanceof HttpException &&
         error.getStatus() === Number(HttpStatus.SERVICE_UNAVAILABLE))
     );
+  }
+
+  /** Posts a fixed reply in the language of the message. */
+  private postReply(
+    payload: WebhookPayload,
+    key: WebhookReplyKey,
+  ): Promise<boolean> {
+    return this.post(payload, webhookReply(key, payload.text));
   }
 
   private post(payload: WebhookPayload, text: string): Promise<boolean> {

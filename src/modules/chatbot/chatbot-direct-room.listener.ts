@@ -8,10 +8,21 @@ import { RocketChatService } from '../rocketchat/rocketchat.service';
 import { ChatbotRocketChatClient } from './chatbot-rocketchat.client';
 
 /**
+ * The first message in a new chatbot room, English then Arabic. Rocket.Chat
+ * hides an empty direct room, so without it the employee would not see the
+ * chatbot in their list. The Arabic text is written as escapes because the
+ * repository is English only.
+ */
+export const WELCOME_MESSAGE = [
+  'Hi! I am the NexusHR assistant. Ask me about your leave balance, requests, tasks, attendance or payslips.',
+  '\u0645\u0631\u062D\u0628\u064B\u0627! \u0623\u0646\u0627 \u0645\u0633\u0627\u0639\u062F NexusHR. \u0627\u0633\u0623\u0644\u0646\u064A \u0639\u0646 \u0631\u0635\u064A\u062F \u0625\u062C\u0627\u0632\u0627\u062A\u0643 \u0648\u0637\u0644\u0628\u0627\u062A\u0643 \u0648\u0645\u0647\u0627\u0645\u0643 \u0648\u062D\u0636\u0648\u0631\u0643 \u0648\u0642\u0633\u0627\u0626\u0645 \u0631\u0648\u0627\u062A\u0628\u0643.',
+].join('\n\n');
+
+/**
  * Opens the direct room between an employee and the chatbot as soon as
- * their chat account exists, so they find the assistant in their list. Best
- * effort: never throws and never delays login or employee creation. No
- * message is posted.
+ * their chat account exists, so they find the assistant in their list, and
+ * posts one welcome message when the room has no message yet. Best effort:
+ * never throws and never delays login or employee creation.
  */
 @Injectable()
 export class ChatbotDirectRoomListener {
@@ -46,9 +57,19 @@ export class ChatbotDirectRoomListener {
         );
         return;
       }
-      if (!(await this.chat.createDirectRoom(username))) {
+      const roomId = await this.chat.createDirectRoom(username);
+      if (!roomId) {
         this.logger.warn(
           `User #${event.userId}: Rocket.Chat refused to open the chatbot room (check the permissions of the chatbot account)`,
+        );
+        return;
+      }
+      // Only a room without any message gets the welcome, so it is never
+      // posted twice, even after a restart.
+      if (!(await this.chat.isRoomEmpty(roomId))) return;
+      if (!(await this.chat.postMessage(roomId, WELCOME_MESSAGE))) {
+        this.logger.warn(
+          `User #${event.userId}: the chatbot welcome message was not posted`,
         );
       }
     } catch (error) {
