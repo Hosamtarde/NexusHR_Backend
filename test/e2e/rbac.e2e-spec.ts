@@ -74,7 +74,11 @@ describe('RBAC matrix: every route x every role (e2e)', () => {
           ? await api.call(method, path)
           : await api.as(users[actor], method, path);
 
-      if (expected === 'allowed') {
+      if (rule.sharedSecret) {
+        // The only exemption: a token gives nothing here, the secret is what
+        // counts. .env.test leaves it empty, so the route is disabled (503).
+        expect([401, 503]).toContain(res.status);
+      } else if (expected === 'allowed') {
         expect([401, 403]).not.toContain(res.status);
         expect(res.status).toBeLessThan(500);
       } else {

@@ -48,7 +48,8 @@ describe('Swagger document', () => {
 
   it.each(ROUTE_POLICY.map((rule) => [keyOf(rule.method, rule.path), rule]))(
     'documents %s',
-    (key, { access }) => {
+    (key, rule) => {
+      const { access } = rule;
       const operation = operations.get(key)!;
       const tags = document.tags?.map((tag) => tag.name);
 
@@ -60,7 +61,8 @@ describe('Swagger document', () => {
       );
 
       const statuses = Object.keys(operation.responses);
-      const expected = ['429'];
+      // A shared-secret route skips the per-IP limit: it never answers 429.
+      const expected = rule.sharedSecret ? [] : ['429'];
       if (access !== 'public') expected.push('401');
       if (Array.isArray(access)) expected.push('403');
       expect(statuses).toEqual(expect.arrayContaining(expected));

@@ -16,6 +16,12 @@ export interface RouteRule {
   access: Access;
   /** Query string the route needs to get past validation (e2e only). */
   query?: string;
+  /**
+   * Public (no token), but the body must carry a shared secret, and the route
+   * skips the per-IP rate limit. Without the secret every caller is refused
+   * with 401 (503 while the secret is not set), signed in or not.
+   */
+  sharedSecret?: true;
 }
 
 const E = Role.EMPLOYEE;
@@ -175,4 +181,11 @@ export const ROUTE_POLICY: RouteRule[] = [
   { method: 'PUT', path: '/org-chart/:userId/manager', access: [H] },
 
   { method: 'POST', path: '/chatbot/message', access: [E, M, H] },
+  // Called by Rocket.Chat; see ChatbotWebhookController.
+  {
+    method: 'POST',
+    path: '/chatbot/webhook',
+    access: 'public',
+    sharedSecret: true,
+  },
 ];
