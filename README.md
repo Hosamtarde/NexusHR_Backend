@@ -20,7 +20,7 @@ College of Information Technology and Computer Engineering · Department of IT a
 [![Swagger](https://img.shields.io/badge/Swagger-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)](https://swagger.io/)
 
 [![Progress](https://img.shields.io/badge/modules-14%2F14%20completed-brightgreen?style=flat-square)]()
-[![Routes](https://img.shields.io/badge/API%20routes-96%20mapped-blue?style=flat-square)]()
+[![Routes](https://img.shields.io/badge/API%20routes-101%20mapped-blue?style=flat-square)]()
 [![Tables](https://img.shields.io/badge/DB%20tables-20%20tables%20%C2%B7%2022%20migrations-orange?style=flat-square)]()
 [![Screens](https://img.shields.io/badge/UI%20screens-44%20designed-9146FF?style=flat-square)]()
 [![Status](https://img.shields.io/badge/status-in%20development-yellow?style=flat-square)]()
@@ -42,7 +42,7 @@ The system covers the full employee lifecycle: from applying for a job, to atten
 |---|---|
 | **Repository** | <https://github.com/Hosamtarde/HRMS> |
 | **Backend** | NestJS + TypeScript · MySQL · TypeORM Migrations |
-| **Current endpoints** | 96 routes |
+| **Current endpoints** | 101 routes |
 | **Tables / migrations** | 20 tables · 22 migrations |
 | **Design screens** | 44 screens (4 roles + mobile version + Arabic RTL version) |
 | **UI languages** | English (LTR) + Arabic (RTL), every screen has a language switch |
@@ -285,7 +285,7 @@ Applicant  →  Employee  →  Manager  →  HR Admin
 | 13 | **Org Chart** | ✅ | `reports_to` column, recursive queries, cycle prevention, a single root, tree and list views |
 | 14 | **Data Integrity** | ⏳ | Unique constraints, locks, indexes, consistent dates |
 | 15 | **Training Recommendations** | 📋 Planned | Suggest courses from review gaps |
-| 16 | **Chatbot** | 📋 Planned | A chat assistant on top of the existing routes, with the user's permissions |
+| 16 | **Chatbot** | ⏳ | The NexusHR assistant answers questions about the user's own data, with the user's permissions, on the website and in Rocket.Chat (a direct message to `chatbot`) |
 
 ---
 
@@ -622,6 +622,83 @@ The seed also adds **5 ready-made criteria categories** (work quality, punctuali
 
 ---
 
+## 🤖 Chatbot (the NexusHR assistant)
+
+The NexusHR assistant is a ready-made language model (Gemini) with **tool calling**: no training, and the model never touches the database.
+
+1. The user sends a question to `POST /chatbot/message` with their own token, or as a direct message to the Rocket.Chat user `chatbot` (see [Connecting the chatbot to Rocket.Chat](#-connecting-the-chatbot-to-rocketchat))
+2. The model picks a tool from the list of the user's role (`chatbot.tools.ts`)
+3. The backend runs it by calling its own REST API **with the same token**, so every guard applies
+4. The model turns the result into a sentence
+
+| Role | Can ask about |
+|---|---|
+| Employee | Their own leave, requests, tasks, manager, attendance and payslips, and a colleague's position |
+| Manager | The above, and the requests, tasks, attendance and leave of their team. No salaries |
+| HR Admin | All employees, including salaries |
+
+**Setup:** put a key from [Google AI Studio](https://aistudio.google.com/apikey) in `.env` as `GEMINI_API_KEY`. `GEMINI_MODELS` lists the models in order of preference: when one is overloaded, the next one answers.
+
+> ⚠️ On the free tier Google may use the content to improve its products: use demo data only.
+
+**Demo data:** `node scripts/seed-demo.js` (after `npm run seed`) adds two managers, three employees and their data. It refuses to run on a database that is not local. Then, with the backend and Rocket.Chat running, `node scripts/link-demo-chat-accounts.js` logs in once as each demo user so their Rocket.Chat accounts are created or linked (one line per user, no passwords or tokens printed, local backend only).
+
+**Good to know:**
+- The last 5 questions of each user are kept in memory for 30 minutes, so follow-up questions work. A restart clears them
+- The assistant only reads: it cannot submit or approve anything
+- `test/e2e/chatbot.e2e-spec.ts` checks the permissions with a model that asks for everything, and `test/e2e/chatbot-webhook.e2e-spec.ts` does the same through the Rocket.Chat webhook
+
+### 🔌 Connecting the chatbot to Rocket.Chat
+
+Employees talk to the assistant inside Rocket.Chat by sending a direct message to the user `chatbot`. The notification bot `nexa` is not involved: it only sends notifications.
+
+```
+Employee --DM--> @chatbot (Rocket.Chat)
+                     |  Outgoing WebHook: POST <backend>/chatbot/webhook  { token, user_id, channel_id, message_id, text, ... }
+                     v
+              NexusHR backend
+                1. checks token == CHATBOT_WEBHOOK_TOKEN, answers 200 at once
+                2. finds the active user whose users.chat_user_id == user_id
+                3. signs a 2-minute access token for that user (role from the database)
+                4. runs the assistant with that token: every tool goes through the normal guards
+                5. POST /api/v1/chat.postMessage { roomId: channel_id, text } as the chatbot account
+                     |
+                     v
+Employee <--reply-- @chatbot
+```
+
+**Variables** (names only; the values live in `.env` and are never committed):
+
+| Variable | Use |
+|---|---|
+| `CHATBOT_WEBHOOK_TOKEN` | Shared secret: the same value as the Token of the outgoing webhook. Empty disables the webhook (503) |
+| `CHATBOT_ROCKETCHAT_USER_ID` | The Rocket.Chat user id of the `chatbot` account |
+| `CHATBOT_ROCKETCHAT_TOKEN` | A Personal Access Token of the `chatbot` account |
+| `ROCKETCHAT_URL` | Already used by the notifications; the replies go to the same server |
+| `GEMINI_API_KEY` | The language model, as for `POST /chatbot/message` |
+
+**Rocket.Chat admin steps:**
+
+1. Administration → Users → New: create a user named `chatbot` with the `bot` role. Log in as it (or use the admin "create token" option) and create a **Personal Access Token** in My Account → Personal Access Tokens. Put its user id and token in `CHATBOT_ROCKETCHAT_USER_ID` and `CHATBOT_ROCKETCHAT_TOKEN`
+2. Administration → Integrations → New → **Outgoing WebHook**:
+   - Event Trigger: **Message Sent**
+   - Enabled: on
+   - Channel: `@chatbot` (only direct messages sent to the chatbot)
+   - URLs: the backend base URL + `/chatbot/webhook`, for example `http://host.docker.internal:3000/chatbot/webhook`
+   - Post as: `chatbot`
+   - Token: the value of `CHATBOT_WEBHOOK_TOKEN` (a long random string)
+3. Restart the backend after changing `.env`
+
+> ⚠️ When Rocket.Chat runs in Docker and the backend runs on the host, the webhook URL must use `host.docker.internal`, not `localhost`: inside the container `localhost` is the container itself.
+
+**Who can use it:** only an employee whose NexusHR account is linked to a Rocket.Chat account (`users.chat_user_id`). The link is made when the employee is created, or at their first login. Anyone else gets a short message telling them to contact HR, and no tool runs. For the demo accounts, run `node scripts/link-demo-chat-accounts.js`. When an account is created or linked, the backend also opens the direct room with `chatbot` (`im.create`), so employees find it in their list; if Rocket.Chat refuses (for example the `bot` role lacks the permission to create direct messages), a warning is logged and nothing else changes.
+
+**Limits:** 10 messages a minute per Rocket.Chat user (the route skips the per-IP limit, because every call comes from the Rocket.Chat server), one question at a time per user, 500 characters per message, and a repeated `message_id` is answered once. Replies are cut at 4000 characters. The logs hold the user id, the tool names, the outcome and the time, never the question, the answer or a token.
+
+> ⚠️ The Gemini free-tier warning above applies here too: on the free tier Google may use the content to improve its products, so use demo data only.
+
+---
+
 ## 🐳 Running Rocket.Chat locally with Docker
 
 > ⚠️ The Rocket.Chat `docker-compose.yml` file is **not in this repository** (this one only has MySQL and phpMyAdmin). The explanation below is based on what could be checked from the running containers, and everything unconfirmed is marked `TODO`.
@@ -706,7 +783,7 @@ docker exec hrms_mysql mysqldump -u hrms_user -phrms_pass --default-character-se
 
 ## 🔑 API endpoints
 
-> 📘 The complete interactive documentation is available at `/api/docs` once the project runs. Current total: **97 routes**.
+> 📘 The complete interactive documentation is available at `/api/docs` once the project runs. Current total: **101 routes**.
 
 ### Authentication
 | Method | Endpoint | Description | Access |
@@ -878,6 +955,12 @@ docker exec hrms_mysql mysqldump -u hrms_user -phrms_pass --default-character-se
 | `PUT` | `/org-chart/:userId/manager` | Set a manager: refuses cycles and a second root | 🔒 HR Admin |
 
 > **Everyone can read** the org chart: knowing who reports to whom is public information inside the organization. What is protected is the details (salary, reviews, balance), not the existence of the person.
+
+### Chatbot
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `POST` | `/chatbot/message` | Ask the assistant a question, in Arabic or English | 🔒 Employee / Manager / HR |
+| `POST` | `/chatbot/webhook` | Called by Rocket.Chat only: a direct message to `chatbot`; the answer is posted back in the chat | 🔑 Shared secret (`CHATBOT_WEBHOOK_TOKEN`) |
 
 ### Activity Log
 | Method | Endpoint | Description | Access |
@@ -1092,7 +1175,7 @@ git diff --stat main..<branch>
   - Four missing indexes + replacing `DATE(column)` with a half-open range
   - Pagination for the lists that return the whole table
 - [ ] **Module 15 — Training Recommendations**: suggest courses from recurring review gaps, with a human review before it reaches the employee
-- [ ] **Module 16 — Chatbot**: a chat assistant that calls the existing routes **with the user's own token**, so permissions work without an extra line
+- [ ] **Module 16 — Chatbot** *(in progress)*: `POST /chatbot/message` works for the three roles, and so does a direct message to `chatbot` in Rocket.Chat (outgoing webhook); the chat window on the website is left
 - [ ] **Remaining technical debt:**
   - Deductions are stored as one total, so only the loan installment can be broken out
   - Opening the annual leave balances is still manual: it needs a scheduled job at the start of the year and on hiring

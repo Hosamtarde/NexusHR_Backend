@@ -1,5 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource } from 'typeorm';
+import {
+  CHAT_EVENTS,
+  type ChatAccountReadyEvent,
+} from '../../common/events/chat-events';
 import { RocketChatService, RocketChatUser } from './rocketchat.service';
 import {
   buildChatUsername,
@@ -28,6 +33,7 @@ export class ChatProvisioningService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly rocketChat: RocketChatService,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   async provisionEmployee(userId: number, password?: string): Promise<void> {
@@ -66,6 +72,11 @@ export class ChatProvisioningService {
       this.logger.log(
         `Chat account ${chatUser.username} provisioned for user #${userId}`,
       );
+      this.announceAccount({
+        userId,
+        chatUserId: chatUser._id,
+        username: chatUser.username,
+      });
     } catch (error) {
       this.logger.error(
         `Chat provisioning failed for user #${userId}: ${
@@ -141,6 +152,15 @@ export class ChatProvisioningService {
           error instanceof Error ? error.message : String(error)
         }`,
       );
+    }
+  }
+
+  /** Lets other modules react (the chatbot opens its room). Never throws. */
+  private announceAccount(event: ChatAccountReadyEvent): void {
+    try {
+      this.events?.emit(CHAT_EVENTS.ACCOUNT_READY, event);
+    } catch {
+      // A listener failure must not affect provisioning.
     }
   }
 

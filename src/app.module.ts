@@ -26,6 +26,7 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { OrgChartModule } from './modules/org-chart/org-chart.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { RocketChatModule } from './modules/rocketchat/rocketchat.module';
+import { ChatbotModule } from './modules/chatbot/chatbot.module';
 
 @Module({
   imports: [
@@ -78,6 +79,7 @@ import { RocketChatModule } from './modules/rocketchat/rocketchat.module';
     ReportsModule,
     OrgChartModule,
     RocketChatModule,
+    ChatbotModule,
   ],
   controllers: [AppController],
   providers: [

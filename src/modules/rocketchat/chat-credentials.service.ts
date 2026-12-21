@@ -1,5 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource } from 'typeorm';
+import { CHAT_EVENTS } from '../../common/events/chat-events';
 import { ChatSession, RocketChatService } from './rocketchat.service';
 import { ChatProvisioningService } from './chat-provisioning.service';
 import { buildChatUsername } from './chat-provisioning.helper';
@@ -18,6 +20,7 @@ export class ChatCredentialsService {
     private readonly dataSource: DataSource,
     private readonly rocketChat: RocketChatService,
     private readonly provisioning: ChatProvisioningService,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   /**
@@ -26,6 +29,25 @@ export class ChatCredentialsService {
    * to the system one and the login is retried. Never throws.
    */
   async loginWithSync(
+    user: ChatAccountRef,
+    password: string,
+  ): Promise<ChatSession | null> {
+    const session = await this.loginAndSync(user, password);
+    if (session) {
+      try {
+        // Lets other modules react (the chatbot opens its room).
+        this.events?.emit(CHAT_EVENTS.ACCOUNT_READY, {
+          userId: user.user_id,
+          chatUserId: session.user_id,
+        });
+      } catch {
+        // A listener failure must not affect the login.
+      }
+    }
+    return session;
+  }
+
+  private async loginAndSync(
     user: ChatAccountRef,
     password: string,
   ): Promise<ChatSession | null> {
