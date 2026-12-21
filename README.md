@@ -701,42 +701,91 @@ Employee <--reply-- @chatbot
 
 ---
 
-## 🐳 Running Rocket.Chat locally with Docker
+## 🐳 Set up Rocket.Chat
 
-> ⚠️ The Rocket.Chat `docker-compose.yml` file is **not in this repository** (this one only has MySQL and phpMyAdmin). The explanation below is based on what could be checked from the running containers, and everything unconfirmed is marked `TODO`.
+The Rocket.Chat server used for the notifications and the chatbot runs from [`docker-compose.rocketchat.yml`](docker-compose.rocketchat.yml) (Rocket.Chat 8.9.0 and a one-node MongoDB 8.0 replica set). What the chatbot does with it is explained in [Connecting the chatbot to Rocket.Chat](#-connecting-the-chatbot-to-rocketchat); this section only lists the setup steps.
 
-**Start command** (from the folder that holds the Rocket.Chat compose file):
+> ⚠️ The compose file pins Rocket.Chat 8.9.0: do not change it to `latest`. `docker compose -f docker-compose.rocketchat.yml down -v` deletes all chat data (users, rooms, messages, tokens).
+
+**1. Start it**
 
 ```bash
-docker compose up -d
+docker compose -f docker-compose.rocketchat.yml up -d
 ```
 
-**Service start order** (handled automatically through `depends_on`):
+The services start in this order (handled by `depends_on`): `mongodb` (must become `healthy`), `mongo-init` (prepares the replica set and exits; `Exited (0)` is normal), then `rocketchat`. Wait about a minute, open `http://localhost:3100` (the container listens on 3000 and is mapped to 3100 on the host; `ROCKETCHAT_PORT` and `ROCKETCHAT_ROOT_URL` change it) and finish the setup wizard to create the admin account.
 
-1. `mongodb`: the database, it must become `healthy` first
-2. `mongo-init`: a temporary container that prepares the replica set and exits (`Exited (0)` is normal)
-3. `rocketchat`: the server itself, it starts after `mongo-init`
+**2. Create the two bot users** in Administration → Users → New:
 
-**Port:** `http://localhost:3100` (the container listens on 3000 internally and is mapped to 3100 on the host).
+| User | Roles | Used for |
+|---|---|---|
+| `nexa` | `bot`, `admin` | Notifications |
+| `chatbot` | `bot`, `user` | The assistant ([chatbot section](#-chatbot-the-nexushr-assistant)) |
 
-**Backend variables needed** (names only, the values live in `.env` and are never committed):
+For both, turn off **Require password change** and **Join default channels**. Choose the passwords yourself; they are never written in this repository.
 
-| Variable | Use |
+**3. Create a Personal Access Token for each of them:** sign in once as the user (a private window keeps the admin signed in), open My Account → Personal Access Tokens, create a token, and copy the user id and the token into `.env`:
+
+| User | User id | Token |
+|---|---|---|
+| `nexa` | `ROCKETCHAT_BOT_USER_ID` | `ROCKETCHAT_BOT_TOKEN` |
+| `chatbot` | `CHATBOT_ROCKETCHAT_USER_ID` | `CHATBOT_ROCKETCHAT_TOKEN` |
+
+> ⚠️ The token is shown only once. Never commit it or paste it in a chat, an issue or a document.
+
+- If Personal Access Tokens is missing, grant **Create Personal Access Tokens** to the role in Administration → Permissions
+- If the backend log warns about `im.create`, grant **Create Direct Messages** to the `bot` role
+
+**4. The other `.env` values** (names only, see `.env.example`):
+
+| Variable | Value |
 |---|---|
-| `ROCKETCHAT_URL` | The server address, for example `http://localhost:3100` |
-| `ROCKETCHAT_BOT_USER_ID` | The id of the bot account (`nexa`) |
-| `ROCKETCHAT_BOT_TOKEN` | Personal Access Token of the bot account |
-| `ROCKETCHAT_TOKEN_SECRET` | Optional: renews the chat token on `POST /auth/refresh` |
-| `JITSI_BASE_URL` | Meeting link for interviews |
+| `ROCKETCHAT_URL` | `http://localhost:3100` |
+| `ROCKETCHAT_TOKEN_SECRET` | Must equal `CREATE_TOKENS_FOR_USERS_SECRET` on the Rocket.Chat server. The compose file does not set it, so leave it empty: `POST /auth/refresh` then returns `chat: null` |
+| `GEMINI_API_KEY` | The language model key (see the [chatbot section](#-chatbot-the-nexushr-assistant)) |
+| `CHATBOT_WEBHOOK_TOKEN` | A random string of about 40 characters, also used in step 5 |
 
-**If the page comes up blank:** restart the whole compose project (not the `rocketchat` container alone):
+Generate `CHATBOT_WEBHOOK_TOKEN` with one of these:
 
-```bash
-docker compose down
-docker compose up -d
+```powershell
+-join ((48..57) + (65..90) + (97..122) | Get-Random -Count 40 | ForEach-Object { [char]$_ })
 ```
 
-> `TODO`: document the content of the compose file (images, volumes, environment variables) once it is moved into the repository or its permanent location is confirmed.
+```bash
+openssl rand -hex 20
+```
+
+Start (or restart) the backend after saving `.env`.
+
+**5. Outgoing webhook** in Administration → Integrations → New → **Outgoing WebHook**:
+
+- Event Trigger: **Message Sent**
+- Enabled: on
+- Channel: `@chatbot`
+- URLs: `http://host.docker.internal:3000/chatbot/webhook` (use the real host and port of the backend; `localhost` does not work, because inside the container it is the container itself)
+- Token: the value of `CHATBOT_WEBHOOK_TOKEN`
+- Post as: `chatbot`
+- Impersonate user: off
+
+**6. Demo data and links**
+
+```bash
+node scripts/seed-demo.js
+node scripts/link-demo-chat-accounts.js
+```
+
+**7. Quick test:** sign in to Rocket.Chat as a linked user, open the direct message with `chatbot` and ask about the leave balance.
+
+**Troubleshooting**
+
+| Problem | What to check |
+|---|---|
+| No answer | The History tab of the outgoing webhook, the backend log, and that the URL uses `host.docker.internal` |
+| `401` in the webhook history | The Token of the integration is not the same as `CHATBOT_WEBHOOK_TOKEN` |
+| `503` in the webhook history | `CHATBOT_WEBHOOK_TOKEN` is empty, or the backend was not restarted after `.env` changed |
+| The `chatbot` room does not show up | Rocket.Chat hides an empty direct room until a message arrives; the chatbot sends a welcome message when it can (see [Connecting the chatbot to Rocket.Chat](#-connecting-the-chatbot-to-rocketchat)). Otherwise search for `chatbot` and send the first message |
+| "Not linked" reply | The user never signed in through NexusHR: sign in once on the website, or run `node scripts/link-demo-chat-accounts.js` for the demo accounts |
+| The page comes up blank | Restart the whole project, not the `rocketchat` container alone: `docker compose -f docker-compose.rocketchat.yml restart` |
 
 ---
 

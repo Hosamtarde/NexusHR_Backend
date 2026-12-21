@@ -1,0 +1,48 @@
+# Rocket.Chat for NexusHR (notifications and the chatbot).
+# Tested with Rocket.Chat 8.9.0 and MongoDB 8.0.
+# Start: docker compose -f docker-compose.rocketchat.yml up -d
+# Then open http://localhost:3100 and follow the setup guide in README.md.
+name: nexushr-rocketchat
+
+services:
+  mongodb:
+    image: mongo:8.0
+    command: mongod --replSet rs0 --bind_ip_all
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongo-init:
+    image: mongo:8.0
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: on-failure
+    command: >
+      mongosh --host mongodb:27017 --eval
+      "try { rs.status() } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongodb:27017'}]}) }"
+
+  rocketchat:
+    image: rocketchat/rocket.chat:8.9.0
+    depends_on:
+      - mongo-init
+    restart: unless-stopped
+    environment:
+      MONGO_URL: mongodb://mongodb:27017/rocketchat?replicaSet=rs0
+      MONGO_OPLOG_URL: mongodb://mongodb:27017/local?replicaSet=rs0
+      ROOT_URL: ${ROCKETCHAT_ROOT_URL:-http://localhost:3100}
+      PORT: 3000
+    ports:
+      - "${ROCKETCHAT_PORT:-3100}:3000"
+    extra_hosts:
+      # Lets Rocket.Chat reach the backend running on the host (Linux needs this,
+      # Docker Desktop already provides it).
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  mongo_data:
